@@ -1,0 +1,112 @@
+# Entorno parecido a producción: PostgreSQL + Redis + web + cola + tareas programadas.
+#   copy .env.docker.example .env   (y completa los secretos)
+#   docker compose up --build
+x-app: &app
+  image: sistema-delivery
+  environment: &env
+    APP_NAME: Comanda
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?Falta APP_KEY en .env}
+    APP_URL: ${APP_URL:-http://localhost:8000}
+    LOG_CHANNEL: stderr
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_DATABASE: delivery
+    DB_USERNAME: delivery
+    DB_PERSISTENT: "true"
+    DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+    REDIS_HOST: redis
+    REDIS_CLIENT: phpredis
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    SESSION_DRIVER: array
+    PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
+    PUBLIC_DOCS: ${PUBLIC_DOCS:-false}
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    # Integraciones: vacías funcionan en modo de prueba (docs/04-INTEGRACIONES.md)
+    NOTIFY_CHANNELS: ${NOTIFY_CHANNELS:-log}
+    MAIL_MAILER: ${MAIL_MAILER:-log}
+    MAIL_HOST: ${MAIL_HOST:-}
+    MAIL_PORT: ${MAIL_PORT:-587}
+    MAIL_USERNAME: ${MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-pedidos@example.com}
+    MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Comanda}
+    WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+    WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+    PAYPHONE_TOKEN: ${PAYPHONE_TOKEN:-}
+    PAYPHONE_STORE_ID: ${PAYPHONE_STORE_ID:-}
+    SRI_MODE: ${SRI_MODE:-demo}
+    SRI_RUC: ${SRI_RUC:-9999999999001}
+    SRI_RAZON_SOCIAL: ${SRI_RAZON_SOCIAL:-EMPRESA DE DEMOSTRACION}
+    SRI_NOMBRE_COMERCIAL: ${SRI_NOMBRE_COMERCIAL:-Comanda}
+    SRI_DIR_MATRIZ: ${SRI_DIR_MATRIZ:-Quito}
+    SRI_OBLIGADO_CONTABILIDAD: ${SRI_OBLIGADO_CONTABILIDAD:-false}
+    SRI_CERTIFICADO: /firma/firma.p12
+    SRI_CERTIFICADO_CLAVE: ${SRI_CERTIFICADO_CLAVE:-}
+  volumes: ["./firma:/firma:ro"] # aquí va firma.p12; la carpeta no se sube a git
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: delivery
+      POSTGRES_USER: delivery
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U delivery"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    build: { context: ., dockerfile: docker/Dockerfile }
+    command: php artisan migrate --force
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  web:
+    <<: *app
+    restart: unless-stopped
+    ports: ["${WEB_PORT:-8000}:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/ready && curl -fs http://127.0.0.1:8000/api/v1/health"]
+      interval: 5s
+      start_period: 30s
+      retries: 5
+
+  worker:
+    <<: *app
+    restart: unless-stopped
+    command: php artisan queue:work --queue=notifications,default --tries=3 --max-time=3600
+    healthcheck: { disable: true } # la imagen trae uno para servidores web
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  scheduler:
+    <<: *app
+    restart: unless-stopped
+    command: php artisan schedule:work
+    healthcheck: { disable: true } # la imagen trae uno para servidores web
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:
+  redisdata:

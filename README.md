@@ -1,0 +1,98 @@
+# Comanda: sistema de pedidos a domicilio
+
+Backend en **Laravel 13** que procesa pedidos de principio a fin (menú, compra, pago, cocina, reparto, caja y factura electrónica), con una interfaz web en React servida por el mismo Laravel. Está diseñado para que el primer cliente no pague la espera del arranque.
+
+## Empezar
+
+Requisitos: PHP 8.3 o superior, Composer 2 y Node 22 o superior. No hace falta instalar base de datos: en desarrollo usa SQLite.
+
+```bash
+npm run setup    # solo la primera vez: dependencias, base, datos de prueba e interfaz
+npm run dev      # levanta servidor, cola y tareas programadas, y calienta la aplicación
+```
+
+- Sistema: http://127.0.0.1:8000
+- Documentación de la API (OpenAPI): http://127.0.0.1:8000/docs/api
+
+En Windows los scripts usan la configuración de `backend/php-local` y no modifican tu `php.ini`.
+
+### Cuentas de prueba
+
+La clave de todas es `Demo1234`. En local, la pantalla de entrada tiene un botón para cada una. La sesión es por pestaña, así que puedes abrir una pestaña por rol y ver el pedido avanzar.
+
+| Rol | Correo | Qué hace |
+|---|---|---|
+| Cliente | `cliente@demo.test` | Pide, paga y sigue su pedido |
+| Caja | `caja@demo.test` | Confirma, registra transferencias, asigna repartidor, cierra caja |
+| Cocina | `cocina@demo.test` | Prepara y ajusta inventario |
+| Reparto | `repartidor1@demo.test` | Toma entregas, cobra y entrega |
+| Administración | `admin@demo.test` | Todo lo anterior, más productos, equipo y reportes |
+| Auditoría | `auditor@demo.test` | Consulta ventas, cierres, inventario y auditoría |
+
+### Demostración en cinco minutos
+
+1. **Cliente:** agrega platos, elige "Tarjeta en línea" y pide. Abre el pedido y pulsa "Simular pago aprobado".
+2. **Caja:** el pedido aparece solo en el tablero. Confírmalo.
+3. **Cocina:** empieza a preparar y márcalo listo.
+4. **Reparto:** toma la entrega, sal y márcala entregada.
+5. **Cliente:** abre el pedido y pulsa "Ver factura".
+6. **Administración:** revisa Facturas, Ventas y Auditoría.
+
+El medidor al pie del menú lateral muestra el tiempo de la última respuesta, separado en servidor y base de datos.
+
+## Comandos
+
+| Comando | Para qué |
+|---|---|
+| `npm test` | Pruebas automáticas del backend |
+| `npm run test:postgres` | Las mismas pruebas y las compras simultáneas sobre PostgreSQL y Redis. Necesita Docker |
+| `npm run test:carga` | Compras simultáneas con 4 procesos reales y medición de latencia |
+| `npm run demo:reset` | Borra todo y vuelve a cargar los datos de prueba. Detén antes `npm run dev` |
+| `npm run docker:demo` | Levanta todo en contenedores, con datos de prueba y buzón de correos |
+| `npm run docker:demo:off` | Lo apaga y borra sus datos |
+| `npm run build` | Recompila la interfaz después de cambiarla |
+| `npm run artisan -- app:bench http://127.0.0.1:8000/api/v1/branches/1/menu` | Compara la primera petición con las siguientes |
+
+## Estructura
+
+```
+backend/                 API en Laravel
+  app/Enums/             Estados, roles y formas de pago (máquina de estados en OrderStatus)
+  app/Services/          Reglas de negocio: precios, pedidos, pagos, catálogo
+  app/Http/              Controladores, validación, permisos, auditoría y tiempos
+  app/Sri/               Factura electrónica: clave de acceso, XML, firma y envío
+  app/Jobs/              Avisos y facturas que se envían en segundo plano
+  app/Console/Commands/  Expirar pedidos, calentar y medir
+  routes/api.php         Todas las rutas con su rol
+  tests/                 Pruebas
+frontend/                Interfaz en React; se compila dentro de backend/public/app
+docker/                  Imagen y arranque para producción
+scripts/                 Preparar, levantar y probar
+docs/                    Requerimientos, arquitectura y plan
+```
+
+## Documentos
+
+1. [Requerimientos (SRS)](docs/01-REQUERIMIENTOS.md)
+2. [Arquitectura y latencia](docs/02-ARQUITECTURA-Y-LATENCIA.md)
+3. [Plan de fases y pendientes](docs/03-PLAN-DE-FASES.md)
+4. [Integraciones: correo, WhatsApp, PayPhone y SRI](docs/04-INTEGRACIONES.md)
+
+## Docker
+
+### Demostración
+
+Con Docker Desktop encendido, `npm run docker:demo` levanta PostgreSQL, Redis, la web, la cola y las tareas programadas:
+
+- Sistema: http://localhost:8080
+- Correos que recibiría el cliente: http://localhost:8025
+
+### Producción
+
+1. Copia `.env.docker.example` como `.env` y completa los secretos.
+2. Ejecuta `docker compose up --build -d --wait`.
+3. Crea la primera cuenta: `docker compose exec web php artisan app:create-admin tu@correo.com`. Muestra la clave una sola vez.
+4. Crea sucursales y categorías desde la API; los productos y el equipo tienen pantalla.
+5. Activa las [integraciones](docs/04-INTEGRACIONES.md).
+
+Delante debe haber un servidor con HTTPS, y su dirección va en `TRUSTED_PROXIES`.

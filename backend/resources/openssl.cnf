@@ -1,0 +1,4 @@
+# PHP en Windows necesita un archivo de configuracion para crear el certificado de demostracion.
+[req]
+distinguished_name = dn
+[dn]

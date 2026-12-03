@@ -1,0 +1,10 @@
+node_modules/
+backend/public/app/
+.taste-skill/
+.env
+*.log
+firma/*
+!firma/LEEME.md
+*.p12
+backend/php-local/cacert.pem
+backend/php-local/zz-certificados.ini

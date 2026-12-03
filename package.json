@@ -1,0 +1,17 @@
+{
+  "name": "sistema-delivery",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build --prefix frontend",
+    "test": "node scripts/artisan.mjs test",
+    "test:carga": "node scripts/prueba-carga.mjs",
+    "test:postgres": "node scripts/prueba-postgres.mjs",
+    "docker:demo": "node scripts/docker-demo.mjs",
+    "docker:demo:off": "node scripts/docker-demo.mjs off",
+    "artisan": "node scripts/artisan.mjs",
+    "demo:reset": "node scripts/demo-reset.mjs"
+  }
+}
