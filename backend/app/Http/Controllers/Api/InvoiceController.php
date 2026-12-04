@@ -18,7 +18,7 @@ class InvoiceController extends Controller
     /** Facturas de una sucursal, con la más reciente primero. */
     public function index(Request $request): JsonResponse
     {
-        $page = Invoice::query()->where('branch_id', BranchScope::resolve($request))->with('order')->orderByDesc('id')->cursorPaginate(50);
+        $page = Invoice::query()->where('branch_id', BranchScope::resolve($request))->with('order')->orderByDesc('issued_at')->orderByDesc('id')->cursorPaginate(50);
 
         return response()->json($page->through(fn (Invoice $i) => $i->summary() + [
             'id' => $i->id, 'buyer_name' => $i->buyer_name, 'buyer_id' => $i->buyer_id,

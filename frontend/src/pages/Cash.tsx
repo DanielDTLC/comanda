@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { api, session, useAction, useApi } from '../api';
+import { api, openFile, session, useAction, useApi } from '../api';
 import { useBranch } from '../BranchPicker';
 import { dateTime, money, toCents } from '../format';
 import type { Page } from '../types';
-import { Empty, ErrorNote, Field, Title } from '../ui';
+import { Empty, ErrorNote, Field, Skeleton, Title } from '../ui';
 
-type Close = { id: number; counted_cents: number; expected_cents: number; difference_cents: number; notes: string | null; created_at: string };
+type Close = { id: number; number: string; user_name: string; payments_count: number; counted_cents: number; expected_cents: number; difference_cents: number; notes: string | null; created_at: string };
 
 const difference = (c: number) => (c === 0 ? 'Cuadra' : c < 0 ? `Faltan ${money(-c)}` : `Sobran ${money(c)}`);
 
@@ -39,8 +39,9 @@ function Counter({ onTotal }: { onTotal: (cents: number) => void }) {
 export default function Cash() {
   const role = session.user!.role;
   const { id: branch, picker } = useBranch();
-  const canSee = role !== 'CASHIER';
-  const history = useApi<Page<Close>>(canSee && branch ? `/admin/cash-closes?branch_id=${branch}` : null);
+  const path = branch ? `/admin/cash-closes?branch_id=${branch}` : null;
+  const history = useApi<Page<Close>>(path);
+  const doc = useAction();
   const { busy, error, run } = useAction();
   const [result, setResult] = useState<Close | null>(null);
   const [counted, setCounted] = useState('');
@@ -58,10 +59,16 @@ export default function Cash() {
     });
   };
 
+  const more = () => doc.run(async () => {
+    const next = await api<Page<Close>>(`${path}&cursor=${history.data!.next_cursor}`);
+    history.setData({ ...next, data: [...history.data!.data, ...next.data] });
+  });
+  const view = (c: Close) => doc.run(() => openFile(`/admin/cash-closes/${c.id}/pdf`));
+
   return (
     <>
       <Title note="Cuenta el efectivo antes de ver lo que el sistema espera. Cada cierre incluye los cobros desde el anterior." action={picker}>Cierre de caja</Title>
-      <div className="two">
+      <div className="two cash">
         {role !== 'AUDITOR' && (
           <section className="paper drawer">
             <h2>{result ? difference(result.difference_cents) : 'Cuenta el cajón'}</h2>
@@ -71,7 +78,10 @@ export default function Cash() {
                   <div><dt>Contaste</dt><dd>{money(result.counted_cents)}</dd></div>
                   <div><dt>El sistema esperaba</dt><dd>{money(result.expected_cents)}</dd></div>
                 </dl>
-                <button type="button" className="btn" onClick={() => setResult(null)}>Hacer otro cierre</button>
+                <div className="actions">
+                  <button type="button" className="btn primary" disabled={doc.busy} onClick={() => void view(result)}>Ver documento</button>
+                  <button type="button" className="link" onClick={() => setResult(null)}>Hacer otro cierre</button>
+                </div>
               </>
             ) : (
               <form onSubmit={close}>
@@ -84,19 +94,30 @@ export default function Cash() {
             )}
           </section>
         )}
-        {canSee && (
-          <section className="panel">
-            <h2>Cierres anteriores</h2>
-            <ErrorNote message={history.error} retry={history.reload} />
-            {history.data && !history.data.data.length && <Empty>Esta sucursal aún no cierra caja.</Empty>}
-            {history.data && history.data.data.length > 0 && (
-              <table>
-                <thead><tr><th>Fecha</th><th className="num">Contado</th><th className="num">Esperado</th><th className="num">Resultado</th></tr></thead>
-                <tbody>{history.data.data.map((c) => <tr key={c.id}><td>{dateTime(c.created_at)}{c.notes && <small>{c.notes}</small>}</td><td className="num">{money(c.counted_cents)}</td><td className="num">{money(c.expected_cents)}</td><td className={c.difference_cents < 0 ? 'num late' : 'num'}>{difference(c.difference_cents)}</td></tr>)}</tbody>
-              </table>
-            )}
-          </section>
-        )}
+        <section className="panel">
+          <h2>Cierres anteriores</h2>
+          <ErrorNote message={history.error} retry={history.reload} />
+          <ErrorNote message={doc.error} />
+          {!history.data && !history.error && <Skeleton rows={4} />}
+          {history.data && !history.data.data.length && <Empty>Esta sucursal aún no cierra caja.</Empty>}
+          <ul className="closes">
+            {history.data?.data.map((c) => (
+              <li key={c.id}>
+                <div className="close-who">
+                  <strong className="num left">{c.number}</strong>
+                  <small>{dateTime(c.created_at)}, {c.user_name}</small>
+                </div>
+                <span className={c.difference_cents === 0 ? 'pill good' : c.difference_cents < 0 ? 'pill bad' : 'pill live'}>{difference(c.difference_cents)}</span>
+                <p className="num left">Contó {money(c.counted_cents)} de {money(c.expected_cents)} en {c.payments_count} {c.payments_count === 1 ? 'cobro' : 'cobros'}{c.notes && <small>{c.notes}</small>}</p>
+                <div className="actions">
+                  <button type="button" className="btn" disabled={doc.busy} aria-label={`Ver documento ${c.number}`} onClick={() => void view(c)}>Ver documento</button>
+                  <button type="button" className="link" disabled={doc.busy} aria-label={`Descargar ${c.number}`} onClick={() => void doc.run(() => openFile(`/admin/cash-closes/${c.id}/pdf`, `Cierre-${c.number}.pdf`))}>Descargar</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {history.data?.next_cursor && <button type="button" className="btn" disabled={doc.busy} onClick={() => void more()}>Ver más antiguos</button>}
+        </section>
       </div>
     </>
   );

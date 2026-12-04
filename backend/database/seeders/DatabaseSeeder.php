@@ -75,7 +75,7 @@ class DatabaseSeeder extends Seeder
         }
         $user->addresses()->create(['label' => 'Casa', 'line' => 'La Mariscal, calle Foch', 'reference' => 'Edificio azul', 'lat' => -0.2050, 'lng' => -78.4930]);
 
-        $this->call(DemoOrdersSeeder::class);
+        $this->call([DemoCashSeeder::class, DemoOrdersSeeder::class]); // en orden de fecha
         app(CatalogService::class)->invalidate();
     }
 }

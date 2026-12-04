@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
+use App\Models\Branch;
 use App\Models\Order;
 use App\Models\Payment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,9 +96,31 @@ class PaymentTest extends TestCase
             $this->move($order, $status, $admin)->assertOk();
         }
 
-        $this->actingAs($cashier)->getJson('/api/v1/admin/cash-closes')->assertForbidden();
-        $this->postJson('/api/v1/admin/cash-closes', ['counted_cents' => $order->total_cents - 100])->assertCreated()
+        $this->actingAs($cashier)->postJson('/api/v1/admin/cash-closes', ['counted_cents' => $order->total_cents - 100])->assertCreated()
             ->assertJsonPath('data.expected_cents', $order->total_cents)->assertJsonPath('data.difference_cents', -100);
         $this->postJson('/api/v1/admin/cash-closes', ['counted_cents' => 0])->assertCreated()->assertJsonPath('data.expected_cents', 0);
+    }
+
+    public function test_cash_close_history_and_document_stay_within_the_branch(): void
+    {
+        $order = $this->newOrder(['type' => 'PICKUP']);
+        $admin = $this->staff(UserRole::Admin);
+        $cashier = $this->staff(UserRole::Cashier);
+        foreach (['CONFIRMED', 'PREPARING', 'READY', 'DELIVERED'] as $status) {
+            $this->move($order, $status, $admin)->assertOk();
+        }
+        $id = $this->actingAs($cashier)->postJson('/api/v1/admin/cash-closes', ['counted_cents' => $order->total_cents, 'notes' => 'Turno <b>tarde</b>'])->assertCreated()->json('data.id');
+
+        $this->getJson('/api/v1/admin/cash-closes')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.user_name', $cashier->name)->assertJsonPath('data.0.payments_count', 1);
+        $pdf = $this->get("/api/v1/admin/cash-closes/{$id}/pdf")->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
+        $this->assertStringStartsWith('%PDF-', $pdf);
+
+        $other = Branch::create(['name' => 'Otra', 'address' => 'Lejos', 'lat' => 0, 'lng' => 0]);
+        $outsider = $this->staff(UserRole::Cashier);
+        $outsider->update(['branch_id' => $other->id]);
+        $this->actingAs($outsider)->getJson('/api/v1/admin/cash-closes')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson("/api/v1/admin/cash-closes/{$id}/pdf")->assertNotFound();
+        $this->actingAs($this->staff(UserRole::Kitchen))->getJson("/api/v1/admin/cash-closes/{$id}/pdf")->assertForbidden();
     }
 }

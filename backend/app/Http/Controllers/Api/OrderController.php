@@ -38,7 +38,7 @@ class OrderController extends Controller
         $page = Order::query()->visibleTo($request->user())->with(['items', 'customer', 'driver'])
             ->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($request->boolean('active'), fn ($q) => $q->whereNotIn('status', [OrderStatus::Delivered, OrderStatus::Cancelled, OrderStatus::Rejected]))
-            ->orderByDesc('id')->cursorPaginate($data['per_page'] ?? 20);
+            ->orderByDesc('created_at')->orderByDesc('id')->cursorPaginate($data['per_page'] ?? 20);
 
         return OrderResource::collection($page);
     }

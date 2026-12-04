@@ -73,7 +73,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('inventory/adjust', [InventoryController::class, 'adjust'])->middleware('role:ADMIN,KITCHEN')->name('inventory.adjust');
 
         Route::post('cash-closes', [CashCloseController::class, 'store'])->middleware('role:ADMIN,CASHIER')->name('cash.store');
-        Route::get('cash-closes', [CashCloseController::class, 'index'])->middleware('role:ADMIN,AUDITOR')->name('cash.index');
+        Route::get('cash-closes', [CashCloseController::class, 'index'])->middleware('role:ADMIN,AUDITOR,CASHIER')->name('cash.index');
+        Route::get('cash-closes/{close}/pdf', [CashCloseController::class, 'pdf'])->middleware('role:ADMIN,AUDITOR,CASHIER')->name('cash.pdf');
 
         Route::get('invoices', [InvoiceController::class, 'index'])->middleware('role:ADMIN,AUDITOR,CASHIER')->name('invoices.index');
         Route::post('invoices/{invoice}/retry', [InvoiceController::class, 'retry'])->middleware('role:ADMIN')->name('invoices.retry');
