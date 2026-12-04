@@ -29,7 +29,7 @@ export default function Audit() {
       {data && !data.data.length && <Empty>Aún no hay acciones registradas.</Empty>}
       {data && data.data.length > 0 && (
         <div className="table-wrap">
-          <table>
+          <table className="t-audit">
             <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Origen</th><th className="num">Resultado</th></tr></thead>
             <tbody>{data.data.map((a) => <tr key={a.id}><td className="num left">{dateTime(a.created_at)}</td><td>{a.user_id ? `N.º ${a.user_id}` : 'Sin sesión'}</td><td><strong>{ACTION[a.action] ?? a.action}</strong><small>{a.method} /{a.path}</small></td><td>{a.ip ?? '–'}</td><td className="num"><span className={a.status_code >= 400 ? 'pill bad' : 'pill good'}>{a.status_code >= 400 ? `Rechazada, ${a.status_code}` : 'Correcta'}</span></td></tr>)}</tbody>
           </table>

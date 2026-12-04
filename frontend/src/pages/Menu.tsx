@@ -179,7 +179,7 @@ export default function Menu() {
   return (
     <>
       <Title
-        note={branch && (branch.is_open ? `${branch.name} está abierta y reparte hasta ${branch.delivery_radius_km} km.` : `${branch.name} atiende de ${branch.opens_at} a ${branch.closes_at}.`)}
+        note={branch && (branch.is_open ? `${branch.name} está abierta y reparte hasta ${branch.delivery_radius_km}\u00a0km.` : `${branch.name} atiende de ${branch.opens_at} a ${branch.closes_at}.`)}
         action={(branches.data?.data.length ?? 0) > 1 && (
           <select aria-label="Sucursal" value={branch?.id ?? ''} onChange={(e) => { setBranchId(Number(e.target.value)); setLines([]); }}>
             {branches.data!.data.map((b) => <option key={b.id} value={b.id}>{b.name}{b.is_open ? '' : ' (cerrada)'}</option>)}

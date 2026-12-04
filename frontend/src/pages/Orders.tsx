@@ -52,7 +52,7 @@ export default function Orders() {
         </ul>
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="t-orders">
             <thead><tr><th>Pedido</th><th>Cliente</th><th>Platos</th><th>Estado</th><th>Pago</th><th className="num">Total</th></tr></thead>
             <tbody>
               {data.data.map((o) => (

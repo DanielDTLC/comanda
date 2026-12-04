@@ -18,7 +18,7 @@ En Windows los scripts usan la configuración de `backend/php-local` y no modifi
 
 ### Cuentas de prueba
 
-La clave de todas es `Demo1234`. La pantalla de entrada tiene una comanda para cada una: al pulsarla se entra con ese rol. La sesión es por pestaña, así que puedes abrir una pestaña por rol y ver el pedido avanzar.
+La clave de todas es `Demo1234`. La pantalla de entrada tiene una comanda para cada una: al pulsarla se entra con ese rol. En el navegador la sesión es por pestaña, así que puedes abrir una pestaña por rol y ver el pedido avanzar.
 
 | Rol | Correo | Qué hace |
 |---|---|---|
@@ -39,6 +39,17 @@ La clave de todas es `Demo1234`. La pantalla de entrada tiene una comanda para c
 6. **Administración:** revisa Facturas, Ventas y Auditoría.
 
 El medidor al pie del menú lateral muestra el tiempo de la última respuesta, separado en servidor y base de datos.
+
+## Instalar como aplicación (PWA)
+
+La interfaz se adapta a celular, tableta y computador, y se puede instalar desde el navegador. Hace falta HTTPS o `localhost`.
+
+- **Android y computador (Chrome o Edge):** botón "Instalar la app", en la entrada o en "Cuenta" / "Más".
+- **iPhone y iPad (Safari):** Compartir y luego "Agregar a inicio".
+
+Sin internet la aplicación abre y muestra el último menú que se cargó. Los pedidos, cobros y cuentas no se guardan en el dispositivo, y para enviar cambios hace falta conexión. Instalada, conserva la sesión hasta que venza o se pulse "Salir".
+
+Son tres piezas: `backend/public/manifest.json`, `backend/public/sw.js` y `frontend/src/pwa.tsx`.
 
 ## Comandos
 

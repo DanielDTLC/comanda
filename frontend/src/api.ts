@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { installed, setReachable } from './pwa';
 import type { User } from './types';
 
-/** sessionStorage: cada pestaña tiene su propia sesión y se cierra con ella. */
-const store = sessionStorage;
+/** En el navegador cada pestaña tiene su propia sesión y se cierra con ella. La app instalada la conserva hasta que venza o se pulse Salir. */
+const store = installed ? localStorage : sessionStorage;
 
 export const session = {
   get token() {
@@ -88,10 +89,11 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
           body: body === undefined ? undefined : JSON.stringify(body),
         });
       } catch {
-        // sin conexión: se decide abajo si se reintenta
+        setReachable(false); // se decide abajo si se reintenta
       }
 
-      if ((!res || [502, 503, 504].includes(res.status)) && retriable && attempt < 4) {
+      if (res && !path.startsWith('/branches')) setReachable(true); // el menú puede venir de la copia guardada
+      if ((!res || [502, 503, 504].includes(res.status)) && retriable && attempt < 4 && navigator.onLine) {
         await wait(600 * 2 ** attempt);
         continue;
       }
@@ -122,13 +124,13 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
 
 /** Abre en otra pestaña o descarga un archivo que exige sesión: un enlace normal no enviaría el token. */
 export async function openFile(path: string, downloadAs?: string) {
-  const tab = downloadAs ? null : window.open('', '_blank'); // antes de esperar, o el navegador lo bloquea
+  const tab = downloadAs || installed ? null : window.open('', '_blank'); // antes de esperar, o el navegador lo bloquea
   try {
     const res = await fetch(`/api/v1${path}`, { headers: { Authorization: `Bearer ${session.token}` } });
     if (!res.ok) throw new ApiError('No pudimos abrir el archivo. Inténtalo de nuevo.', res.status);
     const url = URL.createObjectURL(await res.blob());
     if (tab) tab.location.href = url;
-    else Object.assign(document.createElement('a'), { href: url, download: downloadAs ?? 'archivo' }).click();
+    else Object.assign(document.createElement('a'), { href: url, download: downloadAs ?? /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'archivo' }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (e) {
     tab?.close();
@@ -168,6 +170,13 @@ export function useApi<T>(path: string | null, every?: number) {
       document.removeEventListener('visibilitychange', tick);
     };
   }, [reload, every]);
+
+  // Al volver la conexión se reemplaza lo que quedó a medias.
+  useEffect(() => {
+    const back = () => void reload();
+    window.addEventListener('online', back);
+    return () => window.removeEventListener('online', back);
+  }, [reload]);
 
   return { data, error, reload, setData };
 }

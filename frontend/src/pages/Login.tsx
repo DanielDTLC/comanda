@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, session, useAction, useApi, useTiming } from '../api';
+import { InstallButton, useOnline, useThemeColor } from '../pwa';
 import { HOME } from '../Shell';
 import type { User } from '../types';
 import { ErrorNote, Field, Logo } from '../ui';
@@ -21,6 +22,8 @@ export default function Login() {
   const navigate = useNavigate();
   const { busy, error, run } = useAction();
   const { slow } = useTiming();
+  const online = useOnline();
+  useThemeColor('#8a1f4f');
   // También despierta al servidor mientras la persona escribe su clave.
   const health = useApi<{ demo: boolean }>('/health');
 
@@ -61,6 +64,7 @@ export default function Login() {
           <Field label="Clave" hint={creating ? 'Al menos 8 caracteres, con letras y números' : undefined}>
             <input name="password" type="password" required minLength={creating ? 8 : undefined} autoComplete={creating ? 'new-password' : 'current-password'} />
           </Field>
+          {!online && <p className="notice" role="status">Sin conexión. Necesitas internet para entrar.</p>}
           <ErrorNote message={error} />
           <button className="btn primary wide" disabled={busy}>{busy ? 'Un momento…' : creating ? 'Crear cuenta' : 'Entrar'}</button>
           {slow && <p className="note" role="status">El servidor está arrancando. Esto pasa solo la primera vez.</p>}
@@ -68,6 +72,7 @@ export default function Login() {
         <button type="button" className="link" onClick={() => setCreating(!creating)}>
           {creating ? 'Ya tengo cuenta' : 'Crear una cuenta para pedir'}
         </button>
+        <InstallButton className="link" />
         </div>
       </section>
       <section className="login-kitchen" aria-label="Cuentas de prueba">

@@ -6,6 +6,7 @@ import { StrictMode, lazy, Suspense, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { session } from './api';
+import { registerWorker } from './pwa';
 import { HOME, Shell } from './Shell';
 import type { Role } from './types';
 import { Skeleton } from './ui';
@@ -43,6 +44,8 @@ function Only({ roles, children }: { roles?: Role[]; children: ReactNode }) {
 }
 
 const Home = () => <Navigate to={session.user ? HOME[session.user.role] : '/entrar'} replace />;
+
+registerWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

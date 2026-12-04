@@ -34,7 +34,7 @@ export default function Invoices() {
       {data && !data.data.length && <Empty>Todavía no hay facturas. Se emiten solas al entregar un pedido.</Empty>}
       {data && data.data.length > 0 && (
         <div className="table-wrap">
-          <table>
+          <table className="t-invoices">
             <thead><tr><th>Factura</th><th>Cliente</th><th>Pedido</th><th>Estado</th><th className="num">Total</th><th><span className="sr">Acciones</span></th></tr></thead>
             <tbody>
               {data.data.map((i) => (

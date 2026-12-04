@@ -7,6 +7,6 @@ const api = 'http://127.0.0.1:8000';
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/app/' : '/',
   plugins: [react()],
-  build: { outDir: '../backend/public/app', emptyOutDir: true },
+  build: { outDir: '../backend/public/app', emptyOutDir: true, manifest: 'assets.json' },
   server: { port: 5173, proxy: { '/api': api, '/img': api } },
 }));
