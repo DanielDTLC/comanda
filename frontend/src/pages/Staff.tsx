@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api, session, useAction, useApi } from '../api';
 import { ROLE } from '../format';
 import type { Branch, Page, Role, User } from '../types';
-import { ErrorNote, Field, Skeleton, Title } from '../ui';
+import { ErrorNote, Field, Skeleton, Title, initials } from '../ui';
 
 type Row = User & { is_active: boolean };
 const BRANCH_ROLES: Role[] = ['CASHIER', 'KITCHEN', 'DRIVER'];
@@ -24,7 +24,7 @@ export default function Staff() {
 
   return (
     <>
-      <Title note="Al desactivar a alguien se cierran sus sesiones al instante." action={<button type="button" className="btn primary" onClick={() => setAdding(true)}>Agregar persona</button>}>Equipo</Title>
+      <Title note="Al desactivar a alguien se cierran sus sesiones al instante." action={<button type="button" className="btn primary" onClick={() => setAdding(true)}>Agregar persona</button>}>El equipo</Title>
       <ErrorNote message={error ?? (adding ? null : saveError)} retry={error ? reload : undefined} />
       {adding && (
         <form className="panel editor" onSubmit={save}>
@@ -36,24 +36,23 @@ export default function Staff() {
             {BRANCH_ROLES.includes(role) && <Field label="Sucursal"><select name="branch_id" required>{branches.data?.data.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>}
           </div>
           <ErrorNote message={saveError} />
-          <div className="actions"><button className="btn" disabled={busy}>Guardar</button><button type="button" className="link" onClick={() => setAdding(false)}>Cancelar</button></div>
+          <div className="actions"><button className="btn primary" disabled={busy}>Guardar</button><button type="button" className="link" onClick={() => setAdding(false)}>Cancelar</button></div>
         </form>
       )}
       {!data && !error && <Skeleton rows={6} />}
       {data && (
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>Persona</th><th>Función</th><th>Sucursal</th><th><span className="sr">Acción</span></th></tr></thead>
-            <tbody>
-              {data.data.map((u) => (
-                <tr key={u.id} className={u.is_active ? '' : 'off'}>
-                  <td>{u.name}<small>{u.email}</small></td><td>{ROLE[u.role]}</td><td>{branchName(u.branch_id)}</td>
-                  <td className="num">{u.id !== session.user!.id && <button type="button" className="link" disabled={busy} aria-label={`${u.is_active ? 'Desactivar' : 'Activar'} a ${u.name}`} onClick={() => void toggle(u)}>{u.is_active ? 'Desactivar' : 'Activar'}</button>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="badges">
+          {data.data.map((u) => (
+            <li key={u.id} className={u.is_active ? 'badge' : 'badge off'} data-role={u.role}>
+              <header><span className="avatar" aria-hidden="true">{initials(u.name)}</span><b>{ROLE[u.role]}</b></header>
+              <h2>{u.name}</h2>
+              <p>{u.email}<small>{branchName(u.branch_id)}</small></p>
+              {u.id === session.user!.id
+                ? <p className="muted">Eres tú</p>
+                : <button type="button" className="link" disabled={busy} aria-label={`${u.is_active ? 'Desactivar' : 'Activar'} a ${u.name}`} onClick={() => void toggle(u)}>{u.is_active ? 'Desactivar' : 'Activar'}</button>}
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );

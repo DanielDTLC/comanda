@@ -1,4 +1,3 @@
-import '@fontsource/bowlby-one/latin-400.css';
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, session, useAction, useApi, useTiming } from '../api';

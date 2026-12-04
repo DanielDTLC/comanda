@@ -4,7 +4,7 @@ import { money, toCents } from '../format';
 import type { Option, Page } from '../types';
 import { ErrorNote, Field, Skeleton, Title } from '../ui';
 
-type Row = { id: number; name: string; description: string | null; price_cents: number; is_active: boolean; category_id: number; category: { name: string }; options: Option[] };
+type Row = { id: number; name: string; description: string | null; price_cents: number; image_url: string | null; is_active: boolean; category_id: number; category: { name: string }; options: Option[] };
 
 export default function Products() {
   const { data, error, reload } = useApi<Page<Row>>('/admin/products');
@@ -29,7 +29,7 @@ export default function Products() {
 
   return (
     <>
-      <Title note="Los cambios se ven en el menú al instante. Los pedidos anteriores conservan su precio." action={<button type="button" className="btn primary" onClick={() => setEditing('new')}>Nuevo producto</button>}>Productos</Title>
+      <Title note="Los cambios se ven en el menú al instante. Los pedidos anteriores conservan su precio." action={<button type="button" className="btn primary" onClick={() => setEditing('new')}>Nuevo producto</button>}>La carta</Title>
       <ErrorNote message={error ?? (editing ? null : saveError)} retry={error ? reload : undefined} />
       {editing && (
         <form className="panel editor" key={row?.id ?? 'new'} onSubmit={save}>
@@ -42,30 +42,30 @@ export default function Products() {
           </div>
           {!row && <p className="note">Para venderlo, agrega existencias en Inventario después de guardarlo.</p>}
           <ErrorNote message={saveError} />
-          <div className="actions"><button className="btn" disabled={busy}>Guardar</button><button type="button" className="link" onClick={() => setEditing(null)}>Cancelar</button></div>
+          <div className="actions"><button className="btn primary" disabled={busy}>Guardar</button><button type="button" className="link" onClick={() => setEditing(null)}>Cancelar</button></div>
         </form>
       )}
       {!data && !error && <Skeleton rows={6} />}
       {data && (
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>Producto</th><th>Categoría</th><th>Extras</th><th className="num">Precio</th><th><span className="sr">Acciones</span></th></tr></thead>
-            <tbody>
-              {data.data.map((p) => (
-                <tr key={p.id} className={p.is_active ? '' : 'off'}>
-                  <td>{p.name}<small>{p.is_active ? p.description : 'Oculto del menú'}</small></td>
-                  <td>{p.category.name}</td>
-                  <td>{p.options.map((o) => o.name).join(', ') || <span className="muted">–</span>}</td>
-                  <td className="num">{money(p.price_cents)}</td>
-                  <td className="num row-actions">
-                    <button type="button" className="link" aria-label={`Editar ${p.name}`} onClick={() => setEditing(p)}>Editar</button>
-                    <button type="button" className="link" disabled={busy} aria-label={`${p.is_active ? 'Ocultar' : 'Mostrar'} ${p.name}`} onClick={() => void toggle(p)}>{p.is_active ? 'Ocultar' : 'Mostrar'}</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="catalog">
+          {data.data.map((p) => (
+            <li key={p.id} className={p.is_active ? 'dish' : 'dish out'}>
+              <div className="dish-photo">
+                {p.image_url && <img src={p.image_url} alt="" loading="lazy" width={320} height={200} />}
+                <b className="price num">{money(p.price_cents)}</b>
+              </div>
+              <div className="dish-body">
+                <h3>{p.name}</h3>
+                <p className="note">{p.description}</p>
+                <p className="muted">{p.category.name}{p.options.length > 0 && `. Extras: ${p.options.map((o) => o.name.toLowerCase()).join(', ')}`}</p>
+                <div className="actions">
+                  <button type="button" className="btn" aria-label={`Editar ${p.name}`} onClick={() => { setEditing(p); window.scrollTo({ top: 0 }); }}>Editar</button>
+                  <button type="button" className="link" disabled={busy} aria-label={`${p.is_active ? 'Ocultar' : 'Mostrar'} ${p.name}`} onClick={() => void toggle(p)}>{p.is_active ? 'Ocultar del menú' : 'Mostrar en el menú'}</button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );

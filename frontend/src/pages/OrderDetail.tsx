@@ -1,12 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { api, openFile, session, useAction, useApi } from '../api';
-import { INVOICE, PAYMENT, PAYMENT_STATUS, STATUS, canCancel, dateTime, isFinal, minutesSince, money, nextStep, time, waitingFor } from '../format';
+import { INVOICE, PAYMENT, PAYMENT_STATUS, STATUS, canCancel, dateTime, duration, isFinal, minutesSince, money, nextStep, time, waitingFor } from '../format';
 import type { Health, Order, Status } from '../types';
-import { ErrorNote, Field, PromiseBar, Skeleton, Title, useNow } from '../ui';
+import { Dish, ErrorNote, Field, Icon, PromiseBar, Skeleton, Title, useNow, usePhotos, type IconName } from '../ui';
 import { TotalsList } from './Menu';
 
 const STEP_LABEL: Record<Status, string> = { ...STATUS, PENDING: 'Recibido', CONFIRMED: 'Confirmado', PREPARING: 'En preparación', READY: 'Listo' };
+
+const STEP_ICON: Record<Status, IconName> = { PENDING: 'order', CONFIRMED: 'check', PREPARING: 'fire', READY: 'bag', ON_THE_WAY: 'moto', DELIVERED: 'home', CANCELLED: 'order', REJECTED: 'order' };
+/** Lo que le importa a quien espera su comida */
+const HEADLINE: Record<Status, string> = {
+  PENDING: 'Recibimos tu pedido', CONFIRMED: 'Tu pedido está confirmado', PREPARING: 'Tu comida está en el fuego', READY: 'Tu pedido está listo',
+  ON_THE_WAY: 'Tu pedido va en camino', DELIVERED: '¡Buen provecho!', CANCELLED: 'Pedido cancelado', REJECTED: 'Pedido rechazado',
+};
 
 /** Con qué volvió el cliente desde la página de PayPhone */
 const CARD_RESULT: Record<string, string> = {
@@ -21,6 +28,7 @@ export default function OrderDetail() {
   const { id } = useParams();
   const role = session.user!.role;
   const now = useNow();
+  const photos = usePhotos();
   const { data, error, reload, setData } = useApi<{ data: Order }>(`/orders/${id}`, 5000);
   const { busy, error: actionError, run } = useAction();
   const [cancelling, setCancelling] = useState(false);
@@ -54,36 +62,36 @@ export default function OrderDetail() {
   return (
     <>
       <Title
-        note={`${dateTime(order.created_at)}. ${isFinal(order.status) ? order.status_label : (waitingFor(order) ?? order.status_label)}.`}
+        note={`${role === 'CUSTOMER' ? `${order.number}, ` : ''}${dateTime(order.created_at)}. ${isFinal(order.status) ? order.status_label : (waitingFor(order) ?? order.status_label)}.`}
         action={step && <button type="button" className="btn primary" disabled={busy} onClick={() => void post('status', { status: step.to })}>{step.label}</button>}
       >
-        {order.number}
+        {role === 'CUSTOMER' ? HEADLINE[order.status] : order.number}
       </Title>
       <ErrorNote message={actionError} />
       {CARD_RESULT[search.get('pago') ?? ''] && (cardPending || search.get('pago') === 'aprobado') && <p className="notice card-result" role="status">{CARD_RESULT[search.get('pago')!]}</p>}
+      <section className="paper track">
+        <h2 className="sr">Recorrido</h2>
+        <ol className="route" style={{ '--steps': steps.length } as React.CSSProperties}>
+          {steps.map((s, i) => {
+            const entry = history.find((h) => h.to_status === s);
+            const next = history[history.findIndex((h) => h.to_status === s) + 1];
+            const current = order.status === s;
+            return (
+              <li key={`${s}${i}`} className={entry ? (current ? 'current' : 'done') : ''} aria-current={current ? 'step' : undefined}>
+                <i><Icon name={STEP_ICON[s]} size={22} /></i>
+                <span>
+                  <strong>{STEP_LABEL[s]}</strong>
+                  <small className="num">{entry ? time(entry.created_at) : 'Falta'}{entry && next && `, ${duration(minutesSince(entry.created_at, Date.parse(next.created_at)))}`}</small>
+                  {entry?.reason && <small>{entry.reason}</small>}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        {!stopped && <PromiseBar order={order} now={now} />}
+      </section>
       <div className="detail-layout">
         <div className="stack">
-          <section className="panel">
-            <h2>{stopped ? order.status_label : 'Recorrido'}</h2>
-            {!stopped && <PromiseBar order={order} now={now} />}
-            <ol className="route">
-              {steps.map((s, i) => {
-                const entry = history.find((h) => h.to_status === s);
-                const next = history[history.findIndex((h) => h.to_status === s) + 1];
-                const current = order.status === s;
-                return (
-                  <li key={`${s}${i}`} className={entry ? (current ? 'current' : 'done') : ''} aria-current={current ? 'step' : undefined}>
-                    <span>{STEP_LABEL[s]}{entry?.reason && <small>{entry.reason}</small>}</span>
-                    <span className="num muted">
-                      {entry && time(entry.created_at)}
-                      {entry && next && <small>{minutesSince(entry.created_at, Date.parse(next.created_at))} min</small>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-
           {(cardPending || transferPending || assignable || order.payment_status === 'REFUND_PENDING' || canCancel(order, role)) && (
             <section className="panel">
               <h2>Acciones</h2>
@@ -132,15 +140,24 @@ export default function OrderDetail() {
                 : <button type="button" className="link danger" onClick={() => setCancelling(true)}>Cancelar pedido</button>)}
             </section>
           )}
+          {(order.customer || place) && (
+            <section className="panel">
+              <h2>{order.type === 'DELIVERY' ? 'Entrega' : 'Retiro en local'}</h2>
+              {order.customer && <p><strong>{order.customer.name}</strong>{order.customer.phone && role !== 'CUSTOMER' && <> <a href={`tel:${order.customer.phone}`}>{order.customer.phone}</a></>}</p>}
+              {place && <p>{place.line}{place.reference && <><br /><span className="muted">{place.reference}</span></>}</p>}
+              {place && role !== 'CUSTOMER' && <a href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`} target="_blank" rel="noreferrer">Abrir ruta en el mapa</a>}
+              {order.driver && <p className="muted">Repartidor: {order.driver.name}</p>}
+            </section>
+          )}
         </div>
 
         <div className="stack">
-          <section className="panel">
-            <h2>Productos</h2>
+          <section className="paper receipt">
+            <h2>Comanda</h2>
             <ul className="lines">
               {order.items.map((i, n) => (
                 <li key={n}>
-                  <div><strong>{i.quantity} × {i.name}</strong>{i.options.length > 0 && <small>{i.options.map((o) => o.name).join(', ')}</small>}</div>
+                  <Dish src={photos?.get(i.product_id)} name={i.name} /><div><strong>{i.quantity} × {i.name}</strong>{i.options.length > 0 && <small>{i.options.map((o) => o.name).join(', ')}</small>}</div>
                   <span className="num">{money(i.total_cents)}</span>
                 </li>
               ))}
@@ -162,15 +179,6 @@ export default function OrderDetail() {
                   <button type="button" className="link" disabled={busy} onClick={() => void run(() => openFile(`/orders/${id}/invoice?format=xml`, `${order.invoice!.access_key}.xml`))}>Descargar XML</button>
                 </div>
               )}
-            </section>
-          )}
-          {(order.customer || place) && (
-            <section className="panel">
-              <h2>{order.type === 'DELIVERY' ? 'Entrega' : 'Retiro en local'}</h2>
-              {order.customer && <p><strong>{order.customer.name}</strong>{order.customer.phone && role !== 'CUSTOMER' && <> <a href={`tel:${order.customer.phone}`}>{order.customer.phone}</a></>}</p>}
-              {place && <p>{place.line}{place.reference && <><br /><span className="muted">{place.reference}</span></>}</p>}
-              {place && role !== 'CUSTOMER' && <a href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`} target="_blank" rel="noreferrer">Abrir ruta en el mapa</a>}
-              {order.driver && <p className="muted">Repartidor: {order.driver.name}</p>}
             </section>
           )}
         </div>

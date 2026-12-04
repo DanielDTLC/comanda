@@ -20,6 +20,12 @@ export const toCents = (text: string) => {
 export const PROMISE_MIN = 45;
 export const minutesSince = (iso: string, until: number = Date.now()) => Math.max(0, Math.floor((until - Date.parse(iso)) / 60000));
 
+/** 95 -> "1 h 35 min". Pasado un día basta con los días y las horas. */
+export const duration = (min: number) =>
+  (min < 60 ? `${min} min` : min < 1440 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h`).replace(/ 0 (min|h)$/, '');
+/** El número que se canta en la cocina: PED-000014 -> 14 */
+export const shortNumber = (number: string) => number.replace(/^\D*0*/, '');
+
 export const STATUS: Record<Status, string> = {
   PENDING: 'Por confirmar', CONFIRMED: 'Por preparar', PREPARING: 'En cocina', READY: 'Listos', ON_THE_WAY: 'En camino',
   DELIVERED: 'Entregado', CANCELLED: 'Cancelado', REJECTED: 'Rechazado',

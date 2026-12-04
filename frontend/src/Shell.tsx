@@ -1,26 +1,26 @@
-import { useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { api, session, useTiming } from './api';
 import { ROLE } from './format';
 import type { Role, User } from './types';
-import { Logo } from './ui';
+import { Icon, Logo, initials, type IconName } from './ui';
 
 export const HOME: Record<Role, string> = {
   ADMIN: '/tablero', CASHIER: '/tablero', KITCHEN: '/tablero', DRIVER: '/entregas', AUDITOR: '/ventas', CUSTOMER: '/menu',
 };
 
-const NAV: { to: string; label: string; roles: Role[] }[] = [
-  { to: '/menu', label: 'Menú', roles: ['CUSTOMER'] },
-  { to: '/tablero', label: 'Tablero', roles: ['ADMIN', 'CASHIER', 'KITCHEN'] },
-  { to: '/entregas', label: 'Entregas', roles: ['DRIVER'] },
-  { to: '/pedidos', label: 'Pedidos', roles: ['ADMIN', 'CASHIER', 'KITCHEN', 'DRIVER', 'AUDITOR', 'CUSTOMER'] },
-  { to: '/caja', label: 'Cierre de caja', roles: ['ADMIN', 'CASHIER', 'AUDITOR'] },
-  { to: '/facturas', label: 'Facturas', roles: ['ADMIN', 'CASHIER', 'AUDITOR'] },
-  { to: '/inventario', label: 'Inventario', roles: ['ADMIN', 'AUDITOR', 'CASHIER', 'KITCHEN'] },
-  { to: '/ventas', label: 'Ventas', roles: ['ADMIN', 'AUDITOR'] },
-  { to: '/productos', label: 'Productos', roles: ['ADMIN'] },
-  { to: '/equipo', label: 'Equipo', roles: ['ADMIN'] },
-  { to: '/auditoria', label: 'Auditoría', roles: ['ADMIN', 'AUDITOR'] },
+const NAV: { to: string; label: string; icon: IconName; roles: Role[] }[] = [
+  { to: '/menu', label: 'Menú', icon: 'menu', roles: ['CUSTOMER'] },
+  { to: '/tablero', label: 'Tablero', icon: 'board', roles: ['ADMIN', 'CASHIER', 'KITCHEN'] },
+  { to: '/entregas', label: 'Entregas', icon: 'moto', roles: ['DRIVER'] },
+  { to: '/pedidos', label: 'Pedidos', icon: 'order', roles: ['ADMIN', 'CASHIER', 'KITCHEN', 'DRIVER', 'AUDITOR', 'CUSTOMER'] },
+  { to: '/caja', label: 'Cierre de caja', icon: 'cash', roles: ['ADMIN', 'CASHIER', 'AUDITOR'] },
+  { to: '/facturas', label: 'Facturas', icon: 'invoice', roles: ['ADMIN', 'CASHIER', 'AUDITOR'] },
+  { to: '/inventario', label: 'Inventario', icon: 'box', roles: ['ADMIN', 'AUDITOR', 'CASHIER', 'KITCHEN'] },
+  { to: '/ventas', label: 'Ventas', icon: 'chart', roles: ['ADMIN', 'AUDITOR'] },
+  { to: '/productos', label: 'Productos', icon: 'dish', roles: ['ADMIN'] },
+  { to: '/equipo', label: 'Equipo', icon: 'people', roles: ['ADMIN'] },
+  { to: '/auditoria', label: 'Auditoría', icon: 'shield', roles: ['ADMIN', 'AUDITOR'] },
 ];
 
 /** Tiempo real de la última respuesta, separado en servidor y base de datos. */
@@ -41,6 +41,8 @@ export function Shell({ user, children }: { user: User; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const { slow } = useTiming();
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   const logout = () => {
     void api('/auth/logout', { method: 'POST' }).catch(() => {});
@@ -49,7 +51,7 @@ export function Shell({ user, children }: { user: User; children: ReactNode }) {
   };
 
   return (
-    <div className="app">
+    <div className="app" data-role={user.role}>
       <aside className={open ? 'sidebar open' : 'sidebar'}>
         <div className="brand">
           <Logo />
@@ -61,15 +63,16 @@ export function Shell({ user, children }: { user: User; children: ReactNode }) {
         <div className="sidebar-body" id="nav">
           <nav aria-label="Secciones">
             {NAV.filter((n) => n.roles.includes(user.role)).map((n) => (
-              <NavLink key={n.to} to={n.to} className="nav-item" onClick={() => setOpen(false)}>{n.label}</NavLink>
+              <NavLink key={n.to} to={n.to} className="nav-item" onClick={() => setOpen(false)}><Icon name={n.icon} />{n.label}</NavLink>
             ))}
           </nav>
           <div className="sidebar-foot">
             <Latency />
             <div className="who">
+              <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
               <div>
                 <strong>{user.name}</strong>
-                <small>{ROLE[user.role]}</small>
+                {user.name !== ROLE[user.role] && <small>{ROLE[user.role]}</small>}
               </div>
               <button type="button" className="link" onClick={logout}>Salir</button>
             </div>

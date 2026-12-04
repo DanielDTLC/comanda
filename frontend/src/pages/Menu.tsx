@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, useAction, useApi } from '../api';
 import { money } from '../format';
 import type { Address, Billing, Branch, Category, Health, Order, Product, Totals } from '../types';
-import { Empty, ErrorNote, Field, Skeleton, Title } from '../ui';
+import { ErrorNote, Field, Skeleton, Title } from '../ui';
 
 type Line = { key: string; product: Product; optionIds: number[]; quantity: number };
 
@@ -14,12 +14,12 @@ function ProductCard({ product, onAdd }: { product: Product; onAdd: (p: Product,
   const extra = product.options.filter((o) => options.includes(o.id)).reduce((s, o) => s + o.price_cents, 0);
   return (
     <article className={product.available ? 'dish' : 'dish out'}>
-      {product.image_url && <img src={product.image_url} alt="" loading="lazy" width={320} height={200} />}
+      <div className="dish-photo">
+        {product.image_url && <img src={product.image_url} alt="" loading="lazy" width={320} height={200} />}
+        <b className="price num">{money(product.price_cents)}</b>
+      </div>
       <div className="dish-body">
-        <div className="dish-head">
-          <h3>{product.name}</h3>
-          <span className="num">{money(product.price_cents)}</span>
-        </div>
+        <h3>{product.name}</h3>
         {product.description && <p className="note">{product.description}</p>}
         {product.options.map((o) => (
           <label key={o.id} className="check">
@@ -32,7 +32,7 @@ function ProductCard({ product, onAdd }: { product: Product; onAdd: (p: Product,
           </label>
         ))}
         <button
-          type="button" className="btn" disabled={!product.available}
+          type="button" className="btn primary" disabled={!product.available}
           aria-label={product.available ? `Agregar ${product.name}` : `${product.name} está agotado`}
           onClick={() => { onAdd(product, options); setOptions([]); }}
         >
@@ -185,24 +185,31 @@ export default function Menu() {
             {branches.data!.data.map((b) => <option key={b.id} value={b.id}>{b.name}{b.is_open ? '' : ' (cerrada)'}</option>)}
           </select>
         )}
+        art={<span className="menu-pizza" style={{ transform: `rotate(${count * 60}deg)` }} aria-hidden="true" />}
       >
-        Menú
+        ¿Qué se te antoja&nbsp;hoy?
       </Title>
       <ErrorNote message={branches.error ?? menu.error} retry={branches.error ? branches.reload : menu.reload} />
       <div className="order-layout">
         <div>
           {!menu.data && !menu.error && <Skeleton rows={6} />}
+          {menu.data && (
+            <nav className="menu-tabs" aria-label="Categorías">
+              {menu.data.data.map((c) => <a key={c.id} href={`#categoria-${c.id}`}>{c.name}</a>)}
+            </nav>
+          )}
           {menu.data?.data.map((c) => (
-            <section key={c.id} className="dishes">
+            <section key={c.id} className="dishes" id={`categoria-${c.id}`}>
               <h2>{c.name}</h2>
               <div>{c.products.map((p) => <ProductCard key={p.id} product={p} onAdd={add} />)}</div>
             </section>
           ))}
+          {count > 0 && <a className="cart-jump" href="#pedido">Ver tu pedido ({count})</a>}
         </div>
 
-        <section className="panel cart" id="pedido" aria-labelledby="cart-title">
+        <section className="paper cart" id="pedido" aria-labelledby="cart-title">
           <h2 id="cart-title">Tu pedido</h2>
-          {!lines.length && <Empty>Agrega un plato para ver el total con envío.</Empty>}
+          {!lines.length && <p className="cart-empty">Agrega un plato y aquí se arma tu comanda, con el envío incluido.</p>}
           <ul className="lines">
             {lines.map((l) => (
               <li key={l.key}>
@@ -277,7 +284,6 @@ export default function Menu() {
       <p className="credits">
         Fotos: rawpixel (CC0); BanjoZebra (CC BY 4.0); stu_spivack (CC BY-SA 2.0); La Piazza Pizzeria (CC BY 2.0); Bernard Gagnon (CC BY-SA 3.0); Kurt Kaiser (CC0).
       </p>
-      {count > 0 && <a className="cart-jump" href="#pedido">Ver tu pedido ({count})</a>}
     </>
   );
 }
