@@ -96,3 +96,29 @@ Con Docker Desktop encendido, `npm run docker:demo` levanta PostgreSQL, Redis, l
 5. Activa las [integraciones](docs/04-INTEGRACIONES.md).
 
 Delante debe haber un servidor con HTTPS, y su dirección va en `TRUSTED_PROXIES`.
+
+### Railway
+
+`railway.json` ya indica cómo construir, migrar y arrancar. Web, cola y tareas programadas van en un solo contenedor, y la caché y la cola usan PostgreSQL.
+
+1. Crea un proyecto con este repositorio y agrega una base PostgreSQL.
+2. En el servicio web, genera un dominio y define estas variables:
+
+```
+APP_NAME=Comanda
+APP_ENV=local
+APP_DEBUG=false
+APP_KEY=          (npm run artisan -- key:generate --show)
+APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
+LOG_CHANNEL=stderr
+DB_CONNECTION=pgsql
+DB_URL=${{Postgres.DATABASE_URL}}
+DB_PERSISTENT=true
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+SESSION_DRIVER=array
+TRUSTED_PROXIES=*
+PORT=8080
+```
+
+`APP_ENV=local` es solo para una demostración: carga datos de prueba y deja entrar a cualquiera con los botones de cada rol. Para un negocio real usa `APP_ENV=production` desde el inicio, con una base vacía, y crea la primera cuenta con `php artisan app:create-admin`.

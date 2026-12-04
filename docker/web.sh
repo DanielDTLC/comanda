@@ -6,12 +6,12 @@ rm -f /tmp/ready
 
 php artisan optimize
 
-frankenphp php-server --root /app/public --listen :8000 &
+frankenphp run --config /etc/frankenphp/Caddyfile &
 server=$!
 trap 'kill -TERM $server' TERM INT
 
 # Recién después de calentar se marca como listo y empieza a recibir clientes (ver healthcheck)
-if php artisan app:warm --url=http://127.0.0.1:8000; then
+if php artisan app:warm --url="http://127.0.0.1:${PORT:-8000}"; then
   touch /tmp/ready
 else
   echo "No se pudo calentar la aplicación" >&2

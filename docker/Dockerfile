@@ -19,8 +19,9 @@ COPY backend ./
 COPY --from=frontend /src/backend/public/app ./public/app
 RUN composer dump-autoload --optimize --no-dev && chmod -R ug+rwX storage bootstrap/cache
 
-COPY docker/web.sh /usr/local/bin/web.sh
-RUN chmod +x /usr/local/bin/web.sh
+COPY docker/Caddyfile /etc/frankenphp/Caddyfile
+COPY docker/web.sh docker/railway.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/web.sh /usr/local/bin/railway.sh
 
 EXPOSE 8000
 CMD ["web.sh"]

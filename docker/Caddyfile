@@ -1,0 +1,15 @@
+{
+	auto_https off
+	admin off
+	frankenphp {
+		# Cada hilo conserva una conexión a PostgreSQL. Sin este límite se crean según los núcleos de la máquina
+		# y en un alojamiento compartido podrían agotar las conexiones de la base.
+		num_threads {$PHP_THREADS:16}
+	}
+}
+
+:{$PORT:8000} {
+	root /app/public
+	encode zstd br gzip
+	php_server
+}
