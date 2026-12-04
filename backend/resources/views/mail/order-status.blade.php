@@ -1,20 +1,24 @@
 @extends('mail.layout')
-@php $usd = fn (int $cents) => '$'.number_format($cents / 100, 2, ',', '.'); @endphp
+@php
+  $usd = fn (int $cents) => '$'.number_format($cents / 100, 2, ',', '.');
+  $lines = $order->items->map(fn ($i) => [$i->product->mailPhoto(), $i->quantity, $i->name, implode(', ', array_column($i->options ?? [], 'name')), $usd($i->total_cents)]);
+@endphp
 @section('title', $title)
+@section('subtitle', $order->number())
 @section('preview', $body)
 @section('content')
-  <p style="margin:12px 0 0">{{ $body }}</p>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;font-size:15px;line-height:22px">
-    @foreach ($order->items as $item)
-      <tr>
-        <td style="padding:10px 12px 10px 0;border-bottom:1px solid #eae5e7">{{ $item->quantity }} × {{ $item->name }}@if ($item->options)<br><span style="color:#635a5f;font-size:13px">{{ implode(', ', array_column($item->options, 'name')) }}</span>@endif</td>
-        <td align="right" valign="top" style="padding:10px 0;border-bottom:1px solid #eae5e7;white-space:nowrap">{{ $usd($item->total_cents) }}</td>
-      </tr>
-    @endforeach
-    <tr>
-      <td style="padding:14px 0 0;font-weight:600">Total{{ $order->delivery_fee_cents ? ' con envío e IVA' : ' con IVA' }}</td>
-      <td align="right" style="padding:14px 0 0;font-size:18px;font-weight:600;white-space:nowrap">{{ $usd($order->total_cents) }}</td>
-    </tr>
-  </table>
-  <a href="{{ $url }}" style="display:inline-block;padding:12px 20px;background:#231a1f;color:#ffffff;border-radius:6px;font-weight:600;text-decoration:none">Ver el pedido</a>
+  <p style="margin:0 0 22px;font-size:16px;line-height:25px">Hola, {{ $order->customer->name }}. {{ $lead }}</p>
+  @if ($step !== false)
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px"><tr>
+      @foreach ($steps as $i => [$icon, $label])
+        @if ($i)
+          <td style="font-size:0;line-height:0"><div style="height:4px;background:{{ $i <= $step ? '#8a1f4f' : '#ece6e9' }}">&nbsp;</div></td>
+        @endif
+        <td width="38" style="width:38px"><img src="{{ url("/img/correo/paso-{$icon}-".($i < $step ? 'hecho' : ($i === $step ? 'ahora' : 'falta')).'.png') }}" width="38" height="38" alt="" style="display:block;border:0"></td>
+      @endforeach
+    </tr></table>
+    <p style="margin:0 0 22px;font-size:13px;line-height:19px;color:#635a5f">Paso {{ $step + 1 }} de {{ count($steps) }}: <strong style="color:#161214">{{ $steps[$step][1] }}</strong>@isset($steps[$step + 1]). Sigue: {{ mb_strtolower($steps[$step + 1][1]) }}@endisset</p>
+  @endif
+  <div style="border-top:2px dashed #d9d3d6;padding-top:11px">@include('mail.items')</div>
+  @include('mail.total', ['label' => $order->delivery_fee_cents ? 'Total con envío e IVA' : 'Total con IVA', 'total' => $usd($order->total_cents)])
 @endsection

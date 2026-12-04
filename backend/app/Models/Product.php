@@ -26,4 +26,15 @@ class Product extends Model
     {
         return $this->hasMany(ProductOption::class);
     }
+
+    /** Foto para los correos, con dirección completa. Las del sistema tienen una versión redonda y liviana. */
+    public function mailPhoto(): string
+    {
+        if (str_starts_with((string) $this->image_url, 'https://')) {
+            return $this->image_url;
+        }
+        $name = pathinfo((string) $this->image_url, PATHINFO_FILENAME);
+
+        return url('/img/correo/'.($name && is_file(public_path("img/correo/{$name}.png")) ? $name : 'plato').'.png');
+    }
 }

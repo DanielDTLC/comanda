@@ -21,7 +21,15 @@ class InvoiceMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'mail.invoice', with: ['invoice' => $this->invoice, 'doc' => simplexml_load_string($this->invoice->xml)]);
+        $order = $this->invoice->loadMissing(['order.items.product', 'order.customer'])->order;
+
+        return new Content(view: 'mail.invoice', with: [
+            'invoice' => $this->invoice,
+            'doc' => simplexml_load_string($this->invoice->xml),
+            'photos' => $order->items->mapWithKeys(fn ($i) => ["P{$i->product_id}" => $i->product->mailPhoto()])->put('ENVIO', url('/img/correo/envio.png')),
+            'customer' => $order->customer->name,
+            'url' => url("/pedidos/{$order->public_id}"),
+        ]);
     }
 
     public function attachments(): array

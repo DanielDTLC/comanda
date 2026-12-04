@@ -139,6 +139,7 @@ class InvoiceTest extends TestCase
         $html = (new InvoiceMail($invoice))->render();
         $this->assertStringContainsString('Ana &amp; Hijos &lt;Quito&gt;', $html);
         $this->assertStringContainsString('Sin validez tributaria', $html);
+        $this->assertStringContainsString(url("/pedidos/{$order->public_id}"), $html);
         $this->get("{$url}?format=xml")->assertOk()->assertHeader('Content-Type', 'application/xml');
         $this->actingAs($this->staff(UserRole::Kitchen))->get($url)->assertForbidden();
     }

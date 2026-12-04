@@ -41,6 +41,25 @@ class NotificationTest extends TestCase
         $this->assertSame(2, NotificationLog::where('status', 'SENT')->count());
     }
 
+    public function test_every_status_mail_renders_with_images_that_exist(): void
+    {
+        $this->product->update(['image_url' => '/img/margarita.jpg']);
+        foreach (['DELIVERY' => 6, 'PICKUP' => 5] as $type => $steps) {
+            $order = $this->newOrder(['type' => $type]);
+            foreach (OrderStatus::cases() as $status) {
+                $html = (new OrderStatusMail($order, $status, 'Hola'))->render();
+
+                $onRoute = ! in_array($status, [OrderStatus::Cancelled, OrderStatus::Rejected], true);
+                $this->assertSame($onRoute && ! ($type === 'PICKUP' && $status === OrderStatus::OnTheWay), str_contains($html, "de {$steps}:"), "{$type} {$status->value}");
+                $this->assertStringContainsString('/img/correo/margarita.png', $html);
+                preg_match_all('#src="[^"]*(/img/[^"]+)"#', $html, $images);
+                foreach ($images[1] as $image) {
+                    $this->assertFileExists(public_path($image));
+                }
+            }
+        }
+    }
+
     public function test_brevo_sends_real_mail_except_to_test_accounts_and_over_the_limit(): void
     {
         $sent = [];
