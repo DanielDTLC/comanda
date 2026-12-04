@@ -5,6 +5,7 @@
   $rate = (int) $doc->detalles->detalle[0]->impuestos->impuesto->tarifa;
   $payments = ['01' => 'Efectivo', '16' => 'Tarjeta de débito', '19' => 'Tarjeta de crédito', '20' => 'Transferencia'];
   $usd = fn ($v) => '$'.number_format((float) $v, 2, ',', '.');
+  $compact = count($doc->detalles->detalle) > 3; // toda la carta en una factura todavía cabe en una hoja
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -14,6 +15,16 @@
 @include('pdf.style')
   .notice { margin-bottom: 15pt; padding: 6pt 10pt 7pt; background: #fff1cc; color: #6b3a05; font-size: 8.5pt; }
   .key { margin-top: 5pt; font-size: 8.5pt; letter-spacing: .4pt; }
+  @if ($compact)
+  .paper { padding: 14pt 22pt 10pt; }
+  .notice { margin-bottom: 10pt; padding: 4pt 10pt 5pt; }
+  .dash { margin: 9pt 0; }
+  .lines td { padding: 3pt 8pt 3pt 0; }
+  .thumb { width: 20pt; height: 20pt; }
+  .totals td { padding: 1.5pt 0; }
+  .tag td { padding: 6pt 12pt 10pt; }
+  .after { padding-top: 9pt; }
+  @endif
 </style>
 </head>
 <body>
@@ -50,7 +61,7 @@
         <tr>
           <td><img class="thumb" src="{{ \App\Support\Pdf::image($thumbs[(string) $d->codigoPrincipal] ?? 'plato') }}" alt=""></td>
           <td><strong>{{ (int) $d->cantidad }}</strong></td>
-          <td><strong>{{ $d->descripcion }}</strong><br><span class="muted" style="font-size:8pt">{{ $d->codigoPrincipal }}</span></td>
+          <td><strong>{{ $d->descripcion }}</strong>@if ($compact) @else<br>@endif<span class="muted" style="font-size:8pt">{{ $d->codigoPrincipal }}</span></td>
           <td class="num">{{ $usd($d->precioUnitario) }}</td>
           <td class="num">{{ (float) $d->descuento > 0 ? $usd($d->descuento) : '–' }}</td>
           <td class="num last">{{ $usd($d->precioTotalSinImpuesto) }}</td>
