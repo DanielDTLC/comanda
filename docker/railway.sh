@@ -1,6 +1,6 @@
 #!/bin/sh
 # Railway: web, cola y tareas programadas en un solo contenedor, para gastar menos.
-# Las migraciones van antes, en preDeployCommand (railway.json).
+# Las migraciones van antes, en el "Pre-deploy command" (ver README).
 rm -f /tmp/ready
 
 # La cola y las tareas esperan a que la web esté caliente, y se vuelven a levantar si terminan.

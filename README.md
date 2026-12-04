@@ -99,10 +99,19 @@ Delante debe haber un servidor con HTTPS, y su dirección va en `TRUSTED_PROXIES
 
 ### Railway
 
-`railway.json` ya indica cómo construir, migrar y arrancar. Web, cola y tareas programadas van en un solo contenedor, y la caché y la cola usan PostgreSQL.
+Web, cola y tareas programadas van en un solo contenedor, y la base es un servicio PostgreSQL aparte.
 
 1. Crea un proyecto con este repositorio y agrega una base PostgreSQL.
-2. En el servicio web, genera un dominio y define estas variables:
+2. En el servicio web, abre Settings y configura:
+
+| Ajuste | Valor |
+|---|---|
+| Builder | Dockerfile, en `docker/Dockerfile` |
+| Pre-deploy command | `sh -c 'php artisan migrate --force && php artisan demo:seed'` |
+| Start command | `railway.sh` |
+| Healthcheck path | `/ready` (responde 200 solo cuando el sistema ya está caliente) |
+
+3. Genera un dominio hacia el puerto 8080 y define estas variables:
 
 ```
 APP_NAME=Comanda
@@ -114,11 +123,13 @@ LOG_CHANNEL=stderr
 DB_CONNECTION=pgsql
 DB_URL=${{Postgres.DATABASE_URL}}
 DB_PERSISTENT=true
-CACHE_STORE=database
+CACHE_STORE=file
 QUEUE_CONNECTION=database
 SESSION_DRIVER=array
 TRUSTED_PROXIES=*
 PORT=8080
 ```
+
+`CACHE_STORE=file` sirve mientras haya un solo contenedor. Con varias réplicas hay que agregar Redis.
 
 `APP_ENV=local` es solo para una demostración: carga datos de prueba y deja entrar a cualquiera con los botones de cada rol. Para un negocio real usa `APP_ENV=production` desde el inicio, con una base vacía, y crea la primera cuenta con `php artisan app:create-admin`.

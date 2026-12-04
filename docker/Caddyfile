@@ -11,5 +11,10 @@
 :{$PORT:8000} {
 	root /app/public
 	encode zstd br gzip
+
+	# Railway entrega la IP del visitante en X-Real-IP; sin esto la auditoría y el límite de intentos verían la del proxy
+	@railway expression `{env.RAILWAY_PROJECT_ID} != ""`
+	request_header @railway X-Forwarded-For {http.request.header.X-Real-Ip}
+
 	php_server
 }

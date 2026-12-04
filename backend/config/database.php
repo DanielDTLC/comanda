@@ -98,7 +98,11 @@ return [
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
             // Reutiliza la conexion entre peticiones: abrir una cuesta mas que casi cualquier consulta
-            'options' => [PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false)],
+            'options' => extension_loaded('pdo_pgsql') ? [
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),
+                // Parametros y consulta viajan juntos: un solo viaje a la base en lugar de preparar, ejecutar y liberar
+                Pdo\Pgsql::ATTR_DISABLE_PREPARES => true,
+            ] : [],
         ],
 
         'sqlsrv' => [
