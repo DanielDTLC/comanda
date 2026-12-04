@@ -30,7 +30,8 @@ Route::middleware('cache.headers:public;max_age=15;etag')->group(function () {
     Route::get('branches/{branch}/menu', [CatalogController::class, 'menu'])->whereNumber('branch')->name('branches.menu');
 });
 
-Route::middleware('auth:sanctum')->group(function () {
+// Autenticación y, enseguida, aislamiento por sucursal. El rol se comprueba en cada ruta.
+Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::get('auth/me', [AuthController::class, 'me'])->name('auth.me');
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
 

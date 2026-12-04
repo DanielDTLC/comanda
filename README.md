@@ -88,6 +88,7 @@ docs/                    Requerimientos, arquitectura y plan
 2. [Arquitectura y latencia](docs/02-ARQUITECTURA-Y-LATENCIA.md)
 3. [Plan de fases y pendientes](docs/03-PLAN-DE-FASES.md)
 4. [Integraciones: correo, WhatsApp, PayPhone y SRI](docs/04-INTEGRACIONES.md)
+5. [Temas de la asignatura: MVC, ORM y middlewares multitenant](docs/05-TEMAS-DE-LA-ASIGNATURA.md)
 
 ## Docker
 

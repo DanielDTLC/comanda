@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Mail\GoogleScriptTransport;
 use App\Support\QueryStats;
+use App\Support\Tenant;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
@@ -28,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(QueryStats::class);
+        $this->app->scoped(Tenant::class);
         $this->app->bind(HttpClientInterface::class, fn () => HttpClient::create(['timeout' => 15]));
 
         // "artisan serve" limpia el entorno; sin esto el servidor no cargaria php-local/delivery.ini

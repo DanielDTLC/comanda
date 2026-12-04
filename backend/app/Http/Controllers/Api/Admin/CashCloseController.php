@@ -23,11 +23,8 @@ class CashCloseController extends Controller
     }
 
     /** Documento del cierre en PDF, con los cobros que incluyó y espacio para firmas. */
-    public function pdf(Request $request, CashClose $close): Response
+    public function pdf(CashClose $close): Response
     {
-        $user = $request->user();
-        abort_if($user->role->isBranchStaff() && $user->branch_id !== $close->branch_id, 404);
-
         $close->load(['branch', 'user', 'payments' => fn ($q) => $q->orderBy('id'), 'payments.order', 'payments.user']);
         $previous = CashClose::query()->where('branch_id', $close->branch_id)->where('created_at', '<', $close->created_at)->latest()->first();
 

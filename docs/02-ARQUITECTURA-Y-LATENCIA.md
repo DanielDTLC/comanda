@@ -22,6 +22,7 @@ Es un **monolito modular**: un solo programa con responsabilidades separadas por
 | Capa | Responsabilidad |
 |---|---|
 | `routes/api.php` | Qué rutas existen y qué rol entra en cada una |
+| `SetTenant` y `BelongsToBranch` | Aislar los datos de cada sucursal |
 | Controladores | Validar la entrada y dar forma a la respuesta |
 | `OrderPricing` | Calcular precios, envío, cupón e IVA |
 | `OrderService` | Crear pedidos, cambiar estados, reservar y devolver existencias |
