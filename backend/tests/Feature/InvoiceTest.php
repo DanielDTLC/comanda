@@ -134,7 +134,11 @@ class InvoiceTest extends TestCase
         Mail::assertSent(InvoiceMail::class, fn ($m) => $m->hasTo('ana@example.com'));
 
         $url = "/api/v1/orders/{$order->public_id}/invoice";
-        $this->actingAs($this->customer)->get($url)->assertOk()->assertSee($invoice->access_key)->assertSee('SIN VALIDEZ TRIBUTARIA');
+        $pdf = $this->actingAs($this->customer)->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
+        $this->assertStringStartsWith('%PDF-', $pdf);
+        $html = (new InvoiceMail($invoice))->render();
+        $this->assertStringContainsString('Ana &amp; Hijos &lt;Quito&gt;', $html);
+        $this->assertStringContainsString('Sin validez tributaria', $html);
         $this->get("{$url}?format=xml")->assertOk()->assertHeader('Content-Type', 'application/xml');
         $this->actingAs($this->staff(UserRole::Kitchen))->get($url)->assertForbidden();
     }

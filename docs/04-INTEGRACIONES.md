@@ -4,12 +4,32 @@ El sistema funciona sin credenciales: cada integración tiene un modo de prueba.
 
 | Integración | Sin credenciales | Con credenciales |
 |---|---|---|
-| Correo | Se escribe en el registro. En la demostración de Docker llega a un buzón de prueba | Se envía por SMTP |
+| Correo | Se escribe en el registro. En la demostración de Docker llega a un buzón de prueba | Se envía por Brevo (API) o por SMTP |
 | WhatsApp | No se envía | Mensaje con plantilla aprobada |
 | PayPhone | En local se simula el pago; en producción se oculta "Tarjeta" | El cliente paga en la página de PayPhone |
 | Factura electrónica | Se genera y se firma con un certificado sin validez; no se envía | Se envía al SRI y se consulta la autorización |
 
 ## 1. Correo
+
+### Con Brevo (para Railway y alojamientos que bloquean SMTP)
+
+1. Crea una cuenta gratuita en [brevo.com](https://www.brevo.com). Permite 300 correos al día.
+2. En **Senders**, agrega el correo que enviará los mensajes y confírmalo con el código que llega.
+3. En **SMTP & API**, en la pestaña **API keys**, crea una clave.
+4. En **Security**, en **Authorized IPs**, desactiva el bloqueo de IP desconocidas para las claves API, porque la IP de Railway cambia.
+5. Configura:
+
+```
+NOTIFY_CHANNELS=log,mail
+MAIL_MAILER=brevo
+BREVO_API_KEY=...
+MAIL_FROM_ADDRESS=el-correo-confirmado
+MAIL_FROM_NAME=Comanda
+```
+
+El sistema no escribe a las cuentas `@demo.test`, que no existen, y se detiene en 280 correos al día en total y 40 por destinatario (`MAIL_LIMITE_DIARIO`, `MAIL_LIMITE_POR_CORREO`). Sin un dominio propio, algunos mensajes pueden llegar a spam.
+
+### Con SMTP
 
 ```
 NOTIFY_CHANNELS=log,mail
@@ -21,7 +41,7 @@ MAIL_PASSWORD=...
 MAIL_FROM_ADDRESS=pedidos@tu-dominio.com
 ```
 
-Se envía un correo en cada cambio de estado y otro con la factura, que lleva el XML adjunto. Con Gmail hace falta una contraseña de aplicación.
+Se envía un correo en cada cambio de estado y otro con la factura, que lleva adjuntos el PDF y el XML. El PDF se genera desde el XML firmado e incluye la clave de acceso en código de barras. Con Gmail hace falta una contraseña de aplicación.
 
 ## 2. WhatsApp (Meta Cloud API)
 
@@ -119,6 +139,7 @@ openssl pkcs12 -export -in temporal.pem -out firma.p12
 | Firma del XML verificada con `xmlsec1`, una herramienta independiente | Válida; si se altera un dato, la rechaza |
 | Dígito verificador contra los ejemplos de la ficha técnica | Coincide |
 | Consulta de autorización al servidor de pruebas del SRI | Responde y se interpreta |
-| Correos por SMTP en Docker, con la factura adjunta | Llegan al buzón de prueba |
+| Correos por SMTP en Docker, con la factura en PDF y XML | Llegan al buzón de prueba |
+| Envío por Brevo | Pasa las pruebas con respuestas simuladas; falta la clave para el envío real |
 | PayPhone y WhatsApp con respuestas simuladas, según su documentación | Pasan las pruebas automáticas |
 | **Envío de una factura al SRI, cobro en PayPhone y mensaje de WhatsApp reales** | **Pendiente: requieren credenciales del negocio** |

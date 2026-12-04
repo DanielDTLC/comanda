@@ -63,7 +63,7 @@ class SendOrderNotification implements ShouldQueue
         }
 
         match ($this->channel) {
-            'mail' => Mail::to($recipient)->send(new OrderStatusMail($order, $this->status->label(), $log->body)),
+            'mail' => Mail::to($recipient)->send(new OrderStatusMail($order, $this->status, $log->body)),
             'whatsapp' => $this->whatsapp($recipient, [$order->customer->name, $order->number(), $this->status->label()]),
             default => Log::info('Notificación de pedido', ['order_id' => $order->id, 'event' => $log->event]),
         };

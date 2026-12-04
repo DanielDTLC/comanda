@@ -158,6 +158,7 @@ export default function OrderDetail() {
               {order.invoice.access_key && (
                 <div className="actions">
                   <button type="button" className="btn" disabled={busy} onClick={() => void run(() => openFile(`/orders/${id}/invoice`))}>Ver factura</button>
+                  <button type="button" className="link" disabled={busy} onClick={() => void run(() => openFile(`/orders/${id}/invoice`, `Factura-${order.invoice!.number}.pdf`))}>Descargar PDF</button>
                   <button type="button" className="link" disabled={busy} onClick={() => void run(() => openFile(`/orders/${id}/invoice?format=xml`, `${order.invoice!.access_key}.xml`))}>Descargar XML</button>
                 </div>
               )}

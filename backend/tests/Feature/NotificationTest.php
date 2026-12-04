@@ -9,6 +9,9 @@ use App\Models\NotificationLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Tests\TestCase;
 
 class NotificationTest extends TestCase
@@ -36,6 +39,31 @@ class NotificationTest extends TestCase
         Http::assertSent(fn ($r) => str_ends_with($r->url(), '/123/messages') && $r['to'] === '593991112222'
             && $r['template']['components'][0]['parameters'][1]['text'] === $order->number());
         $this->assertSame(2, NotificationLog::where('status', 'SENT')->count());
+    }
+
+    public function test_brevo_sends_real_mail_except_to_test_accounts_and_over_the_limit(): void
+    {
+        $sent = [];
+        $this->app->instance(HttpClientInterface::class, new MockHttpClient(function ($method, $url, $options) use (&$sent) {
+            $sent[] = ['url' => $url, 'body' => json_decode($options['body'], true)];
+
+            return new MockResponse('{"messageId":"1"}', ['http_code' => 201]);
+        }));
+        config(['mail.default' => 'brevo', 'services.brevo.key' => 'clave', 'services.brevo.daily_limit_per_recipient' => 2]);
+        $order = $this->newOrder();
+        $send = fn (string $to) => Mail::to($to)->send(new OrderStatusMail($order, OrderStatus::Pending, 'Hola'));
+
+        $send('cliente@demo.test');
+        $this->assertCount(0, $sent);
+
+        $send('ana@gmail.com');
+        $send('ana@gmail.com');
+        $send('ana@gmail.com'); // supera el limite de esa persona
+        $send('luis@gmail.com');
+        $this->assertCount(3, $sent);
+        $this->assertSame('https://api.brevo.com/v3/smtp/email', $sent[0]['url']);
+        $this->assertSame('ana@gmail.com', $sent[0]['body']['to'][0]['email']);
+        $this->assertStringContainsString('Recibimos tu pedido', $sent[0]['body']['htmlContent']);
     }
 
     public function test_a_final_failure_is_recorded(): void

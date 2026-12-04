@@ -7,6 +7,13 @@ return [
         'channels' => array_values(array_filter(array_map('trim', explode(',', (string) env('NOTIFY_CHANNELS', 'log'))))),
     ],
 
+    // Correo real por API: https://developers.brevo.com. Se activa con MAIL_MAILER=brevo
+    'brevo' => [
+        'key' => env('BREVO_API_KEY'),
+        'daily_limit' => (int) env('MAIL_LIMITE_DIARIO', 280), // el plan gratuito permite 300
+        'daily_limit_per_recipient' => (int) env('MAIL_LIMITE_POR_CORREO', 40),
+    ],
+
     // WhatsApp Cloud API (Meta). La plantilla debe estar aprobada y llevar 3 variables: nombre, pedido, estado.
     'whatsapp' => [
         'url' => env('WHATSAPP_URL', 'https://graph.facebook.com/v26.0'),

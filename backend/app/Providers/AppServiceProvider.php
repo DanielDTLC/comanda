@@ -15,14 +15,19 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoApiTransport;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->scoped(QueryStats::class);
+        $this->app->bind(HttpClientInterface::class, fn () => HttpClient::create(['timeout' => 15]));
 
         // "artisan serve" limpia el entorno; sin esto el servidor no cargaria php-local/delivery.ini
         ServeCommand::$passthroughVariables[] = 'PHP_INI_SCAN_DIR';
@@ -34,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict(! $this->app->isProduction());
 
         TrustProxies::at(config('delivery.trusted_proxies'));
+
+        // Correo por HTTPS: varios alojamientos, como Railway, bloquean SMTP
+        Mail::extend('brevo', fn () => new BrevoApiTransport((string) config('services.brevo.key'), $this->app->make(HttpClientInterface::class)));
 
         DB::listen(function (QueryExecuted $query) {
             $stats = app(QueryStats::class);

@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\Order;
+use App\Services\InvoicePdf;
 use App\Services\InvoiceService;
 use App\Support\BranchScope;
 use Illuminate\Http\JsonResponse;
@@ -25,10 +26,10 @@ class InvoiceController extends Controller
         ]));
     }
 
-    /** Descarga la factura de un pedido: ?format=html (para imprimir) o ?format=xml (firmada). */
-    public function show(Request $request, string $order): Response
+    /** Descarga la factura de un pedido: ?format=pdf (para leer o imprimir) o ?format=xml (firmada). */
+    public function show(Request $request, string $order, InvoicePdf $pdf): Response
     {
-        $format = $request->validate(['format' => ['nullable', 'in:html,xml']])['format'] ?? 'html';
+        $format = $request->validate(['format' => ['nullable', 'in:pdf,xml']])['format'] ?? 'pdf';
         abort_if(in_array($request->user()->role, [UserRole::Driver, UserRole::Kitchen], true), 403);
 
         $order = Order::query()->visibleTo($request->user())->where('public_id', $order)->firstOrFail();
@@ -36,7 +37,7 @@ class InvoiceController extends Controller
 
         return $format === 'xml'
             ? response($invoice->xml, 200, ['Content-Type' => 'application/xml', 'Content-Disposition' => "attachment; filename=\"{$invoice->access_key}.xml\""])
-            : response()->view('invoice', ['invoice' => $invoice, 'doc' => simplexml_load_string($invoice->xml)]);
+            : response($pdf->render($invoice), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.InvoicePdf::filename($invoice).'"']);
     }
 
     /** Vuelve a generar y enviar una factura rechazada, con el mismo número. */
