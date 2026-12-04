@@ -10,8 +10,18 @@ return [
     // Correo real por API: https://developers.brevo.com. Se activa con MAIL_MAILER=brevo
     'brevo' => [
         'key' => env('BREVO_API_KEY'),
-        'daily_limit' => (int) env('MAIL_LIMITE_DIARIO', 280), // el plan gratuito permite 300
-        'daily_limit_per_recipient' => (int) env('MAIL_LIMITE_POR_CORREO', 40),
+    ],
+
+    // Correo real desde una cuenta de Gmail, con el script docs/correo-gmail.gs. Se activa con MAIL_MAILER=google
+    'google_mail' => [
+        'url' => env('GOOGLE_MAIL_URL'),
+        'token' => env('GOOGLE_MAIL_TOKEN'),
+    ],
+
+    // Tope de correos reales en 24 horas. Gmail permite 100 y Brevo gratuito 300.
+    'mail_limits' => [
+        'daily' => (int) env('MAIL_LIMITE_DIARIO', 90),
+        'per_recipient' => (int) env('MAIL_LIMITE_POR_CORREO', 20),
     ],
 
     // WhatsApp Cloud API (Meta). La plantilla debe estar aprobada y llevar 3 variables: nombre, pedido, estado.

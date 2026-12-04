@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Symfony\Component\Mime\Address;
 
 /**
- * Cuida los envios reales (Brevo): no escribe a las cuentas de prueba, que no existen y dañarian la reputacion
+ * Cuida los envios reales (Gmail o Brevo): no escribe a las cuentas de prueba, que no existen y dañarian la reputacion
  * del remitente, y limita los correos al dia para que nadie use el sistema para llenar un buzon ajeno.
  */
 class GuardRealMail
@@ -16,7 +16,7 @@ class GuardRealMail
     /** Devolver false cancela el envio. */
     public function handle(MessageSending $event): ?false
     {
-        if (config('mail.default') !== 'brevo') {
+        if (! in_array(config('mail.default'), ['google', 'brevo'], true)) {
             return null;
         }
 
@@ -27,9 +27,9 @@ class GuardRealMail
             }
         }
 
-        $limits = ['mail:total' => config('services.brevo.daily_limit')];
+        $limits = ['mail:total' => config('services.mail_limits.daily')];
         foreach ($to as $address) {
-            $limits["mail:{$address}"] = config('services.brevo.daily_limit_per_recipient');
+            $limits["mail:{$address}"] = config('services.mail_limits.per_recipient');
         }
         foreach ($limits as $key => $max) {
             if (RateLimiter::tooManyAttempts($key, $max)) {

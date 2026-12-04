@@ -49,7 +49,7 @@ class NotificationTest extends TestCase
 
             return new MockResponse('{"messageId":"1"}', ['http_code' => 201]);
         }));
-        config(['mail.default' => 'brevo', 'services.brevo.key' => 'clave', 'services.brevo.daily_limit_per_recipient' => 2]);
+        config(['mail.default' => 'brevo', 'services.brevo.key' => 'clave', 'services.mail_limits.per_recipient' => 2]);
         $order = $this->newOrder();
         $send = fn (string $to) => Mail::to($to)->send(new OrderStatusMail($order, OrderStatus::Pending, 'Hola'));
 
@@ -64,6 +64,21 @@ class NotificationTest extends TestCase
         $this->assertSame('https://api.brevo.com/v3/smtp/email', $sent[0]['url']);
         $this->assertSame('ana@gmail.com', $sent[0]['body']['to'][0]['email']);
         $this->assertStringContainsString('Recibimos tu pedido', $sent[0]['body']['htmlContent']);
+    }
+
+    public function test_gmail_sends_through_the_script_and_a_rejection_is_an_error(): void
+    {
+        config(['mail.default' => 'google', 'services.google_mail' => ['url' => 'https://script.google.com/macros/s/x/exec', 'token' => 'clave']]);
+        Http::fake(['script.google.com/*' => Http::sequence()->push(['ok' => true])->push(['ok' => false, 'error' => 'Clave incorrecta'])]);
+        $mail = new OrderStatusMail($this->newOrder(), OrderStatus::Ready, 'Hola');
+        $mail->attachData('contenido', 'a.pdf', ['mime' => 'application/pdf']);
+
+        Mail::to('ana@gmail.com')->send($mail);
+        Http::assertSent(fn ($r) => $r['token'] === 'clave' && $r['to'] === 'ana@gmail.com' && str_contains($r['html'], 'Ver el pedido')
+            && $r['attachments'] === [['name' => 'a.pdf', 'type' => 'application/pdf', 'data' => base64_encode('contenido')]]);
+
+        $this->expectExceptionMessage('Clave incorrecta');
+        Mail::to('ana@gmail.com')->send(new OrderStatusMail($this->newOrder(), OrderStatus::Ready, 'Hola'));
     }
 
     public function test_a_final_failure_is_recorded(): void

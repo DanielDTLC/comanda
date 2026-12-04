@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Mail\GoogleScriptTransport;
 use App\Support\QueryStats;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
@@ -41,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
         TrustProxies::at(config('delivery.trusted_proxies'));
 
         // Correo por HTTPS: varios alojamientos, como Railway, bloquean SMTP
+        Mail::extend('google', fn () => new GoogleScriptTransport);
         Mail::extend('brevo', fn () => new BrevoApiTransport((string) config('services.brevo.key'), $this->app->make(HttpClientInterface::class)));
 
         DB::listen(function (QueryExecuted $query) {

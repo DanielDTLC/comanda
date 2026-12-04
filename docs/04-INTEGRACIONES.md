@@ -4,14 +4,33 @@ El sistema funciona sin credenciales: cada integración tiene un modo de prueba.
 
 | Integración | Sin credenciales | Con credenciales |
 |---|---|---|
-| Correo | Se escribe en el registro. En la demostración de Docker llega a un buzón de prueba | Se envía por Brevo (API) o por SMTP |
+| Correo | Se escribe en el registro. En la demostración de Docker llega a un buzón de prueba | Se envía desde Gmail, por Brevo o por SMTP |
 | WhatsApp | No se envía | Mensaje con plantilla aprobada |
 | PayPhone | En local se simula el pago; en producción se oculta "Tarjeta" | El cliente paga en la página de PayPhone |
 | Factura electrónica | Se genera y se firma con un certificado sin validez; no se envía | Se envía al SRI y se consulta la autorización |
 
 ## 1. Correo
 
-### Con Brevo (para Railway y alojamientos que bloquean SMTP)
+Railway y otros alojamientos bloquean SMTP en sus planes básicos. Gmail y Brevo funcionan allí porque usan HTTPS.
+
+### Con Gmail
+
+1. En [script.google.com](https://script.google.com), crea un proyecto y pega [correo-gmail.gs](correo-gmail.gs).
+2. Ejecuta la función `preparar` y autoriza el envío. El registro muestra la clave secreta.
+3. Pulsa **Implementar > Nueva implementación > Aplicación web**. Ejecutar como: **Yo**. Acceso: **Cualquier persona**. Copia la dirección que termina en `/exec`.
+4. Configura:
+
+```
+NOTIFY_CHANNELS=log,mail
+MAIL_MAILER=google
+GOOGLE_MAIL_URL=https://script.google.com/macros/s/.../exec
+GOOGLE_MAIL_TOKEN=...
+MAIL_FROM_NAME=Comanda
+```
+
+La dirección del script es pública, pero sin la clave no envía nada. Los clientes ven como remitente la cuenta de Gmail. Google permite unos 100 destinatarios al día.
+
+### Con Brevo
 
 1. Crea una cuenta gratuita en [brevo.com](https://www.brevo.com). Permite 300 correos al día.
 2. En **Senders**, agrega el correo que enviará los mensajes y confírmalo con el código que llega.
@@ -27,7 +46,7 @@ MAIL_FROM_ADDRESS=el-correo-confirmado
 MAIL_FROM_NAME=Comanda
 ```
 
-El sistema no escribe a las cuentas `@demo.test`, que no existen, y se detiene en 280 correos al día en total y 40 por destinatario (`MAIL_LIMITE_DIARIO`, `MAIL_LIMITE_POR_CORREO`). Sin un dominio propio, algunos mensajes pueden llegar a spam.
+El sistema no escribe a las cuentas `@demo.test`, que no existen, y se detiene en 90 correos al día en total y 20 por destinatario. Con Brevo se puede subir con `MAIL_LIMITE_DIARIO` y `MAIL_LIMITE_POR_CORREO`. Sin un dominio propio, algunos mensajes pueden llegar a spam.
 
 ### Con SMTP
 
@@ -140,6 +159,6 @@ openssl pkcs12 -export -in temporal.pem -out firma.p12
 | Dígito verificador contra los ejemplos de la ficha técnica | Coincide |
 | Consulta de autorización al servidor de pruebas del SRI | Responde y se interpreta |
 | Correos por SMTP en Docker, con la factura en PDF y XML | Llegan al buzón de prueba |
-| Envío por Brevo | Pasa las pruebas con respuestas simuladas; falta la clave para el envío real |
+| Envío por Gmail y por Brevo | Pasan las pruebas con respuestas simuladas |
 | PayPhone y WhatsApp con respuestas simuladas, según su documentación | Pasan las pruebas automáticas |
 | **Envío de una factura al SRI, cobro en PayPhone y mensaje de WhatsApp reales** | **Pendiente: requieren credenciales del negocio** |
