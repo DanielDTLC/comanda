@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import '@fontsource/bowlby-one/latin-400.css';
+import { useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, session, useAction, useApi, useTiming } from '../api';
 import { HOME } from '../Shell';
@@ -6,11 +7,17 @@ import type { User } from '../types';
 import { ErrorNote, Field, Logo } from '../ui';
 
 const DEMO = [
-  ['Cliente', 'cliente'], ['Caja', 'caja'], ['Cocina', 'cocina'], ['Reparto', 'repartidor1'], ['Administración', 'admin'], ['Auditoría', 'auditor'],
+  ['Cliente', 'cliente', 'Elige del menú, paga y sigue su pedido'],
+  ['Caja', 'caja', 'Confirma pedidos y cierra la caja'],
+  ['Cocina', 'cocina', 'Prepara y avisa cuando está listo'],
+  ['Reparto', 'repartidor1', 'Lleva el pedido y cobra en la puerta'],
+  ['Administración', 'admin', 'Maneja productos, equipo y ventas'],
+  ['Auditoría', 'auditor', 'Revisa cierres, facturas y cambios'],
 ];
 
 export default function Login() {
   const [creating, setCreating] = useState(false);
+  const [slice, setSlice] = useState(-1); // comanda señalada: separa su porción de la pizza
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { busy, error, run } = useAction();
@@ -32,9 +39,17 @@ export default function Login() {
 
   return (
     <main className="login">
+      <header className="login-hero">
+        <h1>Pide, cocina y&nbsp;entrega</h1>
+        <p>Del menú a la puerta, y todos saben en qué va el pedido.</p>
+        <div className={busy ? 'pizza served' : 'pizza'} aria-hidden="true">
+          {DEMO.map(([label], i) => <i key={label} className={slice === i ? 'out' : undefined} style={{ '--n': i } as CSSProperties} />)}
+        </div>
+      </header>
       <section className="login-form">
+        <div className="slip" key={creating ? 'nueva' : 'entrar'}>
         <div className="brand"><Logo /><span>Comanda</span></div>
-        <h1>{creating ? 'Crea tu cuenta' : 'Pide, cocina y entrega'}</h1>
+        <h2>{creating ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</h2>
         {params.has('vencida') && !error && <p className="notice">Tu sesión venció. Vuelve a entrar.</p>}
         <form onSubmit={submit}>
           {creating && (
@@ -54,18 +69,32 @@ export default function Login() {
         <button type="button" className="link" onClick={() => setCreating(!creating)}>
           {creating ? 'Ya tengo cuenta' : 'Crear una cuenta para pedir'}
         </button>
-        {health.data?.demo && !creating && (
-          <div className="demo">
-            <h2>Entrar con una cuenta de prueba</h2>
-            <div>
-              {DEMO.map(([label, name]) => (
-                <button key={name} type="button" className="btn" disabled={busy} onClick={() => void enter('/auth/login', { email: `${name}@demo.test`, password: 'Demo1234' })}>{label}</button>
-              ))}
-            </div>
-          </div>
-        )}
+        </div>
       </section>
-      <img className="login-photo" src="/img/margarita.jpg" alt="Pizza margarita recién horneada con albahaca" />
+      <section className="login-kitchen" aria-label="Cuentas de prueba">
+        <picture>
+          <source media="(max-width: 760px)" srcSet="/img/horno-movil.webp" />
+          <img src="/img/horno.webp" alt="Pizzas cocinándose junto al fuego en un horno de leña" />
+        </picture>
+        {health.data?.demo && (
+          <>
+            <h2>Pruébalo sin registrarte: toma una comanda</h2>
+            <ul className="tickets">
+              {DEMO.map(([label, name, does], i) => (
+                <li key={name}>
+                  <button type="button" disabled={busy} onPointerEnter={() => setSlice(i)} onPointerLeave={() => setSlice(-1)} onFocus={() => setSlice(i)} onBlur={() => setSlice(-1)}
+                    onClick={() => void enter('/auth/login', { email: `${name}@demo.test`, password: 'Demo1234' })}>
+                    <strong>{label}</strong>
+                    <span>{does}</span>
+                    <b>Entrar</b>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <small>Foto: Basheer Tome (CC BY 2.0)</small>
+      </section>
     </main>
   );
 }

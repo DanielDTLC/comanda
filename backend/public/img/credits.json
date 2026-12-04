@@ -134,5 +134,51 @@
   "credit": "\"Glass of water ouside\" by Kurt Kaiser, CC0, via Wikimedia Commons",
   "notes": [],
   "saved": "2026-12-03T14:41:41.682Z"
+ },
+ {
+  "file": "horno.webp",
+  "media": "image",
+  "ref": "commons:126205963",
+  "title": "Wood fire brick oven for baking pizza",
+  "creator": "Basheer Tome",
+  "creatorUrl": null,
+  "date": "2011-09-15",
+  "license": "CC BY 2.0",
+  "licenseCode": "by",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "creditRequired": true,
+  "page": "https://commons.wikimedia.org/wiki/File:Wood_fire_brick_oven_for_baking_pizza.jpg",
+  "via": "Wikimedia Commons",
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Wood_fire_brick_oven_for_baking_pizza.jpg/1920px-Wood_fire_brick_oven_for_baking_pizza.jpg",
+  "width": 1920,
+  "height": 1280,
+  "bytes": 307584,
+  "credit": "\"Wood fire brick oven for baking pizza\" by Basheer Tome, CC BY 2.0, via Wikimedia Commons",
+  "notes": [],
+  "saved": "2026-12-04T14:32:05.802Z"
+ },
+ {
+  "file": "pizza.webp",
+  "media": "image",
+  "ref": "openverse:f112e488-f8b4-4b1c-9f9d-852697d17f10",
+  "title": "Untitled",
+  "creator": null,
+  "creatorUrl": null,
+  "date": null,
+  "license": "CC0",
+  "licenseCode": "cc0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "creditRequired": false,
+  "page": "https://www.rawpixel.com/image/5944128/free-public-domain-cc0-photo",
+  "via": "rawpixel",
+  "image": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg4MTk1NDItaW1hZ2Uta3d5b2ZlNHAuanBn.jpg",
+  "width": 1024,
+  "height": 792,
+  "bytes": 369368,
+  "credit": "\"Untitled\", CC0, via rawpixel",
+  "notes": [
+   "Recortada del fondo blanco y ajustada a un círculo"
+  ],
+  "saved": "2026-12-04T14:41:22.349Z"
  }
 ]
