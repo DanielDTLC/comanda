@@ -9,7 +9,7 @@ export function useBranch() {
   const { data } = useApi<{ data: Branch[] }>(fixed ? null : '/branches');
   const [chosen, setChosen] = useState<number | null>(null);
   const id = fixed ?? chosen ?? data?.data[0]?.id ?? null;
-  const picker = !fixed && data && (
+  const picker = !fixed && data && data.data.length > 1 && (
     <select aria-label="Sucursal" value={id ?? ''} onChange={(e) => setChosen(Number(e.target.value))}>
       {data.data.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
     </select>

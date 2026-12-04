@@ -13,7 +13,8 @@ export default function Staff() {
   const [adding, setAdding] = useState(false);
   const [role, setRole] = useState<Role>('CASHIER');
   const { busy, error: saveError, run } = useAction();
-  const branchName = (id: number | null) => branches.data?.data.find((b) => b.id === id)?.name ?? 'Todas las sucursales';
+  const active = branches.data?.data.filter((b) => b.is_active) ?? [];
+  const branchName = (id: number | null) => branches.data?.data.find((b) => b.id === id)?.name ?? (active.length > 1 ? 'Todas las sucursales' : '');
 
   const save = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -33,7 +34,7 @@ export default function Staff() {
           <div className="pair"><Field label="Correo"><input name="email" type="email" required autoComplete="off" /></Field><Field label="Clave inicial" hint="Al menos 8 caracteres, con letras y números"><input name="password" type="password" minLength={8} required autoComplete="new-password" /></Field></div>
           <div className="pair">
             <Field label="Función"><select name="role" value={role} onChange={(e) => setRole(e.target.value as Role)}>{(Object.keys(ROLE) as Role[]).filter((r) => r !== 'CUSTOMER').map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</select></Field>
-            {BRANCH_ROLES.includes(role) && <Field label="Sucursal"><select name="branch_id" required>{branches.data?.data.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>}
+            {BRANCH_ROLES.includes(role) && <Field label="Sucursal"><select name="branch_id" required>{active.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>}
           </div>
           <ErrorNote message={saveError} />
           <div className="actions"><button className="btn primary" disabled={busy}>Guardar</button><button type="button" className="link" onClick={() => setAdding(false)}>Cancelar</button></div>

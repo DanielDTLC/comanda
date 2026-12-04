@@ -27,11 +27,6 @@ class DatabaseSeeder extends Seeder
             'lat' => -0.2010, 'lng' => -78.4900, 'opens_at' => '00:00', 'closes_at' => '23:59', // abierta para la demo
             'delivery_radius_km' => 6, 'delivery_base_cents' => 150, 'delivery_per_km_cents' => 35,
         ]);
-        $norte = Branch::create([
-            'name' => 'Sucursal Norte', 'address' => 'Av. De los Shyris', 'phone' => '022987654',
-            'lat' => -0.1760, 'lng' => -78.4800, 'opens_at' => '10:00', 'closes_at' => '22:00',
-            'delivery_radius_km' => 5, 'delivery_base_cents' => 125, 'delivery_per_km_cents' => 40,
-        ]);
 
         $menu = [
             'Hamburguesas' => [
@@ -53,9 +48,7 @@ class DatabaseSeeder extends Seeder
             foreach ($products as [$name, $description, $price, $options, $image]) {
                 $product = $category->products()->create(['name' => $name, 'description' => $description, 'price_cents' => $price, 'image_url' => '/img/'.$image]);
                 $product->options()->createMany(array_map(fn ($o) => ['name' => $o[0], 'price_cents' => $o[1]], $options));
-                foreach ([$centro, $norte] as $branch) {
-                    BranchProduct::create(['branch_id' => $branch->id, 'product_id' => $product->id, 'stock' => 50, 'min_stock' => 10]);
-                }
+                BranchProduct::create(['branch_id' => $centro->id, 'product_id' => $product->id, 'stock' => 50, 'min_stock' => 10]);
             }
         }
 

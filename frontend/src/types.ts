@@ -2,7 +2,7 @@ export type Role = 'ADMIN' | 'CASHIER' | 'KITCHEN' | 'DRIVER' | 'AUDITOR' | 'CUS
 export type Status = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'READY' | 'ON_THE_WAY' | 'DELIVERED' | 'CANCELLED' | 'REJECTED';
 
 export type User = { id: number; name: string; email: string; phone: string | null; role: Role; branch_id: number | null };
-export type Branch = { id: number; name: string; address: string; opens_at: string; closes_at: string; is_open: boolean; delivery_radius_km: number };
+export type Branch = { id: number; name: string; address: string; opens_at: string; closes_at: string; is_open: boolean; is_active?: boolean; delivery_radius_km: number };
 export type Address = { id: number; label: string; line: string; reference: string | null; lat: number; lng: number };
 export type Option = { id: number; name: string; price_cents: number };
 export type Product = { id: number; name: string; description: string | null; price_cents: number; image_url: string | null; options: Option[]; available: boolean };

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
 use App\Models\BranchProduct;
 use App\Models\CashClose;
 use App\Models\Order;
@@ -27,5 +28,22 @@ class DemoSeedTest extends TestCase
 
         $this->artisan('demo:seed')->assertSuccessful();
         $this->assertSame($before, $state());
+    }
+
+    public function test_second_demo_branch_is_deleted_when_empty_and_hidden_when_it_has_history(): void
+    {
+        $migration = require database_path('migrations/2026_12_04_000001_remove_demo_north_branch.php');
+        $north = ['name' => 'Sucursal Norte', 'address' => 'Av. De los Shyris'];
+        $centro = $this->makeBranch();
+
+        $empty = $this->makeBranch($north);
+        $migration->up();
+        $this->assertModelMissing($empty);
+
+        $used = $this->makeBranch($north);
+        $this->staff(UserRole::Cashier, $used);
+        $migration->up();
+        $this->assertFalse($used->fresh()->is_active);
+        $this->getJson('/api/v1/branches')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $centro->id);
     }
 }
