@@ -12,104 +12,96 @@
 <meta charset="utf-8">
 <style>
 @include('pdf.style')
-  .notice { margin-top: 18pt; padding: 7pt 10pt; background: #fffbeb; color: #7a3a0c; font-size: 9pt; }
-  .parties { margin-top: 20pt; }
-  .fiscal { margin-top: 26pt; padding: 14pt 0 0; border-top: .6pt solid #eae5e7; page-break-inside: avoid; }
-  .key { margin-top: 5pt; font-size: 9pt; letter-spacing: .4pt; }
+  .notice { margin-bottom: 15pt; padding: 6pt 10pt 7pt; background: #fff1cc; color: #6b3a05; font-size: 8.5pt; }
+  .key { margin-top: 5pt; font-size: 8.5pt; letter-spacing: .4pt; }
 </style>
 </head>
 <body>
-<div class="footer">Representación impresa de la factura electrónica {{ $invoice->number() }}. El documento original es el archivo XML.</div>
+<div class="footer">Representación impresa de la factura {{ $invoice->number() }}. El original es el archivo XML. Créditos de las fotos en el menú en línea.</div>
+@include('pdf.head', ['image' => 'factura', 'name' => $t->nombreComercial, 'title' => 'Factura', 'number' => $invoice->number(), 'date' => 'emitida el '.$f->fechaEmision])
 
-<table>
-  <tr>
-    <td style="width:58%">
-      @include('pdf.brand', ['name' => $t->nombreComercial])
-      <div style="margin-top:11pt">
-        {{ $t->razonSocial }}<br>
-        RUC {{ $t->ruc }}<br>
-        <span class="muted">Matriz: {{ $t->dirMatriz }}<br>
-        Sucursal: {{ $f->dirEstablecimiento }}<br>
-        Obligado a llevar contabilidad: {{ $f->obligadoContabilidad }}
-        @if ((string) $t->contribuyenteRimpe)<br>{{ $t->contribuyenteRimpe }}@endif</span>
-      </div>
-    </td>
-    <td class="num">
-      <div class="title">Factura</div>
-      <div class="number">{{ $invoice->number() }}</div>
-      <div style="margin-top:8pt">Emitida el {{ $f->fechaEmision }}</div>
-    </td>
-  </tr>
-</table>
+<div class="paper">
+  @if ($invoice->mode !== 'produccion')
+    <div class="notice"><strong>Sin validez tributaria.</strong> Documento de {{ $invoice->mode === 'demo' ? 'demostración, no enviado al SRI' : 'prueba, emitido en el ambiente de pruebas del SRI' }}.</div>
+  @endif
+  <table>
+    <tr>
+      <td style="width:60%;padding-right:20pt">
+        <div class="label">Cliente</div>
+        <div style="font-size:13pt;font-weight:bold">{{ $f->razonSocialComprador }}</div>
+        <div>{{ $f->identificacionComprador }}</div>
+        @if ((string) $f->direccionComprador)<div>{{ $f->direccionComprador }}</div>@endif
+      </td>
+      <td>
+        <div class="label">Forma de pago</div>
+        <div style="font-size:13pt;font-weight:bold">{{ $payments[(string) $f->pagos->pago->formaPago] ?? $f->pagos->pago->formaPago }}</div>
+        <div>{{ $usd($f->pagos->pago->total) }}</div>
+      </td>
+    </tr>
+  </table>
+  <div class="dash"></div>
 
-@if ($invoice->mode !== 'produccion')
-  <div class="notice"><strong>Sin validez tributaria.</strong> Documento de {{ $invoice->mode === 'demo' ? 'demostración, no enviado al SRI' : 'prueba, emitido en el ambiente de pruebas del SRI' }}.</div>
-@endif
-
-<table class="parties">
-  <tr>
-    <td style="width:58%;padding-right:20pt">
-      <div class="label">Cliente</div>
-      <strong>{{ $f->razonSocialComprador }}</strong><br>
-      {{ $f->identificacionComprador }}
-      @if ((string) $f->direccionComprador)<br>{{ $f->direccionComprador }}@endif
-    </td>
-    <td>
-      <div class="label">Forma de pago</div>
-      {{ $payments[(string) $f->pagos->pago->formaPago] ?? $f->pagos->pago->formaPago }}, {{ $usd($f->pagos->pago->total) }}
-    </td>
-  </tr>
-</table>
-
-<table class="lines">
-  <thead>
-    <tr><th style="width:8%">Cant.</th><th style="width:50%">Descripción</th><th class="num" style="width:14%">Precio</th><th class="num" style="width:14%">Descuento</th><th class="num last" style="width:14%">Total</th></tr>
-  </thead>
-  <tbody>
-    @foreach ($doc->detalles->detalle as $d)
-      <tr>
-        <td>{{ (int) $d->cantidad }}</td>
-        <td>{{ $d->descripcion }}<br><span class="muted" style="font-size:8pt">{{ $d->codigoPrincipal }}</span></td>
-        <td class="num">{{ $usd($d->precioUnitario) }}</td>
-        <td class="num">{{ (float) $d->descuento > 0 ? $usd($d->descuento) : '–' }}</td>
-        <td class="num last">{{ $usd($d->precioTotalSinImpuesto) }}</td>
-      </tr>
-    @endforeach
-  </tbody>
-</table>
-
-<table class="summary">
-  <tr>
-    <td style="width:58%;padding-right:20pt">
-      <div class="label">Información adicional</div>
-      @foreach ($doc->infoAdicional->campoAdicional as $field)
-        {{ $field['nombre'] }}: {{ $field }}<br>
+  <table class="lines">
+    <thead>
+      <tr><th style="width:8%"></th><th style="width:7%">Cant.</th><th style="width:43%">Descripción</th><th class="num" style="width:14%">Precio</th><th class="num" style="width:14%">Descuento</th><th class="num last" style="width:14%">Total</th></tr>
+    </thead>
+    <tbody>
+      @foreach ($doc->detalles->detalle as $d)
+        <tr>
+          <td><img class="thumb" src="{{ \App\Support\Pdf::image($thumbs[(string) $d->codigoPrincipal] ?? 'plato') }}" alt=""></td>
+          <td><strong>{{ (int) $d->cantidad }}</strong></td>
+          <td><strong>{{ $d->descripcion }}</strong><br><span class="muted" style="font-size:8pt">{{ $d->codigoPrincipal }}</span></td>
+          <td class="num">{{ $usd($d->precioUnitario) }}</td>
+          <td class="num">{{ (float) $d->descuento > 0 ? $usd($d->descuento) : '–' }}</td>
+          <td class="num last">{{ $usd($d->precioTotalSinImpuesto) }}</td>
+        </tr>
       @endforeach
-    </td>
-    <td>
-      <table class="totals">
-        <tr><td class="muted">Subtotal IVA {{ $rate }} %</td><td class="num">{{ $usd($tax->baseImponible) }}</td></tr>
-        <tr><td class="muted">Subtotal sin impuestos</td><td class="num">{{ $usd($f->totalSinImpuestos) }}</td></tr>
-        <tr><td class="muted">Descuento incluido</td><td class="num">{{ $usd($f->totalDescuento) }}</td></tr>
-        <tr><td class="muted">IVA {{ $rate }} %</td><td class="num">{{ $usd($tax->valor) }}</td></tr>
-        <tr><td class="muted" style="padding-bottom:9pt">Propina</td><td class="num">{{ $usd($f->propina) }}</td></tr>
-        <tr class="total"><td>Total</td><td class="num">{{ $usd($f->importeTotal) }}</td></tr>
-      </table>
-    </td>
-  </tr>
-</table>
+    </tbody>
+  </table>
 
-<div class="fiscal">
+  <div style="page-break-inside:avoid">
+    <div class="dash" style="margin-top:8pt"></div>
+    <table>
+      <tr>
+        <td style="width:52%;padding-right:24pt">
+          <div class="label">Emite</div>
+          <div><strong>{{ $t->razonSocial }}</strong></div>
+          <div>RUC {{ $t->ruc }}</div>
+          <div>Matriz: {{ $t->dirMatriz }}</div>
+          <div>Sucursal: {{ $f->dirEstablecimiento }}</div>
+          <div>Obligado a llevar contabilidad: {{ $f->obligadoContabilidad }}</div>
+          @if ((string) $t->contribuyenteRimpe)<div>{{ $t->contribuyenteRimpe }}</div>@endif
+          <div class="label" style="margin-top:9pt">Información adicional</div>
+          @foreach ($doc->infoAdicional->campoAdicional as $field)
+            <div>{{ $field['nombre'] }}: {{ $field }}</div>
+          @endforeach
+        </td>
+        <td>
+          <table class="totals">
+            <tr><td class="muted">Subtotal IVA {{ $rate }} %</td><td class="num">{{ $usd($tax->baseImponible) }}</td></tr>
+            <tr><td class="muted">Subtotal sin impuestos</td><td class="num">{{ $usd($f->totalSinImpuestos) }}</td></tr>
+            <tr><td class="muted">Descuento incluido</td><td class="num">{{ $usd($f->totalDescuento) }}</td></tr>
+            <tr><td class="muted">IVA {{ $rate }} %</td><td class="num">{{ $usd($tax->valor) }}</td></tr>
+            <tr><td class="muted">Propina</td><td class="num">{{ $usd($f->propina) }}</td></tr>
+          </table>
+          <table class="tag"><tr><td class="big">Total</td><td class="big num">{{ $usd($f->importeTotal) }}</td></tr></table>
+        </td>
+      </tr>
+    </table>
+  </div>
+</div>
+@include('pdf.torn')
+
+<div class="after" style="page-break-inside:avoid">
   <table>
     <tr>
       <td><div class="label">Número de autorización y clave de acceso</div></td>
       <td class="num muted" style="font-size:8.5pt">Ambiente: {{ (string) $t->ambiente === '2' ? 'producción' : 'pruebas' }}. Emisión: normal</td>
     </tr>
   </table>
-  <div style="margin-top:5pt"><img src="{{ $barcode }}" style="width:100%;height:34pt" alt=""></div>
-  <div class="key">{{ $t->claveAcceso }}</div>
+  <div style="margin-top:3pt;padding:7pt 10pt 5pt;background:#fff"><img src="{{ $barcode }}" style="width:100%;height:32pt" alt=""><div class="key">{{ $t->claveAcceso }}</div></div>
   @if ($invoice->authorized_at)
-    <div class="muted" style="margin-top:3pt;font-size:8.5pt">Autorizada el {{ $invoice->authorized_at->setTimezone(config('delivery.timezone'))->format('d/m/Y H:i') }}</div>
+    <div class="muted" style="margin-top:4pt;font-size:8.5pt">Autorizada el {{ $invoice->authorized_at->setTimezone(config('delivery.timezone'))->format('d/m/Y H:i') }}</div>
   @endif
 </div>
 </body>
