@@ -1,0 +1,19 @@
+# Solo para facturar de verdad con el SRI: entrega el certificado como secreto de Docker, de solo lectura.
+#   docker compose -f compose.yaml -f compose.sri.yaml up -d --build
+# Necesita firma/firma.p12 (no se sube a git ni entra a la imagen).
+x-sri: &sri
+  environment:
+    SRI_CERTIFICADO: /run/secrets/firma
+  secrets: [firma]
+
+services:
+  web:
+    <<: *sri
+  worker:
+    <<: *sri
+  scheduler:
+    <<: *sri
+
+secrets:
+  firma:
+    file: ./firma/firma.p12

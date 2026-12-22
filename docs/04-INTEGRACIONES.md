@@ -128,7 +128,7 @@ SRI_CERTIFICADO=C:/ruta/firma.p12
 SRI_CERTIFICADO_CLAVE=...
 ```
 
-En Docker, copia el archivo como `firma/firma.p12`; la ruta ya está configurada.
+En Docker, copia el archivo como `firma/firma.p12` y levanta con `docker compose -f compose.yaml -f compose.sri.yaml up -d --build`. El certificado llega como secreto de solo lectura.
 
 4. Emite facturas en pruebas hasta que salgan "Autorizada". Luego cambia a `SRI_MODE=produccion`. Cada modo lleva su propia numeración.
 

@@ -4,6 +4,12 @@
 set -e
 rm -f /tmp/ready
 
+# La clave de .env.example es pública: con ella cualquiera podría descifrar lo que guarda la aplicación
+if [ "$APP_ENV" = production ] && [ "$APP_KEY" = "base64:Y2xhdmUtZGUtZWplbXBsby1uby11c2FyLWVuLXByb2Q=" ]; then
+  echo "APP_KEY es la de ejemplo. Genera una propia antes de usar APP_ENV=production (ver .env.example)." >&2
+  exit 1
+fi
+
 php artisan optimize
 
 frankenphp run --config /etc/frankenphp/Caddyfile &
