@@ -1,0 +1,124 @@
+# Comanda endurecido: API, cola y tareas sin root, con PostgreSQL y Redis en una red privada.
+#
+#   cp .env.example .env            (Windows: copy .env.example .env)
+#   docker compose up -d --build
+#
+# Único puerto abierto: el de la web, http://localhost:8000
+name: comanda
+
+# Lo común a los servicios que ejecutan Laravel
+x-app: &app
+  image: comanda-app
+  build: { context: ., dockerfile: docker/Dockerfile }
+  env_file: [.env]
+  environment: # direcciones internas: no son secretos y no cambian entre máquinas
+    APP_DEBUG: "false"
+    LOG_CHANNEL: stderr
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_PERSISTENT: "true"
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REDIS_CLIENT: phpredis
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    SESSION_DRIVER: array
+  networks: [publica, datos]
+  volumes: [appstorage:/app/storage/app]
+  # El contenedor no puede modificarse a sí mismo ni ganar privilegios.
+  # Lo temporal va en memoria y pertenece a appuser (10001).
+  read_only: true
+  tmpfs:
+    - /tmp:mode=1777
+    - /app/bootstrap/cache:uid=10001,gid=10001,mode=0750
+    - /app/storage/framework/cache:uid=10001,gid=10001,mode=0750
+    - /app/storage/framework/views:uid=10001,gid=10001,mode=0750
+    - /app/storage/logs:uid=10001,gid=10001,mode=0750
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: # solo sus tres datos: no recibe el resto del .env
+      POSTGRES_DB: ${DB_DATABASE:?Falta DB_DATABASE en .env}
+      POSTGRES_USER: ${DB_USERNAME:?Falta DB_USERNAME en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+    expose: ["5432"] # visible solo dentro de la red "datos"
+    networks: [datos]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    user: redis
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Falta REDIS_PASSWORD en .env}
+    command: ["sh", "-c", 'exec redis-server --appendonly yes --requirepass "$$REDISCLI_AUTH"']
+    expose: ["6379"] # visible solo dentro de la red "datos"
+    networks: [datos]
+    volumes: [redisdata:/data]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  # Prepara la base una vez y termina. Los datos de prueba no se cargan con APP_ENV=production.
+  migrate:
+    <<: *app
+    restart: "no"
+    command: sh -c "php artisan migrate --force && php artisan demo:seed"
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  web:
+    <<: *app
+    restart: unless-stopped
+    ports: ["${WEB_PORT:-8000}:8000"]
+    depends_on: &listos
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck: # responde 503 si no llega a PostgreSQL o a Redis
+      test: ["CMD-SHELL", "test -f /tmp/ready && wget -qO /dev/null http://127.0.0.1:8000/api/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  worker:
+    <<: *app
+    restart: unless-stopped
+    command: php artisan queue:work --queue=notifications,default --tries=3 --max-time=3600
+    depends_on: *listos
+
+  scheduler:
+    <<: *app
+    restart: unless-stopped
+    command: php artisan schedule:work
+    depends_on: *listos
+
+networks:
+  publica: # salida a internet para correos, pagos y SRI
+    driver: bridge
+  datos: # PostgreSQL y Redis: sin salida y sin entrada desde fuera
+    driver: bridge
+    internal: true
+
+volumes:
+  pgdata:
+  redisdata:
+  appstorage:

@@ -37,6 +37,14 @@ class OrderWorkflowTest extends TestCase
         $this->assertSame(6, NotificationLog::where('status', 'SENT')->count());
     }
 
+    public function test_spanish_routes_create_and_move_an_order(): void
+    {
+        $id = $this->actingAs($this->customer)->postJson('/api/v1/pedidos', $this->payload(), ['Idempotency-Key' => 'pedido-guia-1'])->assertCreated()->json('data.id');
+
+        $this->actingAs($this->staff(UserRole::Kitchen))->putJson("/api/v1/pedidos/{$id}/estado", ['status' => 'CONFIRMED'])->assertStatus(403);
+        $this->actingAs($this->staff(UserRole::Cashier))->putJson("/api/v1/pedidos/{$id}/estado", ['status' => 'CONFIRMED'])->assertOk()->assertJsonPath('data.status', 'CONFIRMED');
+    }
+
     public function test_steps_cannot_be_skipped_or_done_by_the_wrong_role(): void
     {
         $order = $this->newOrder();

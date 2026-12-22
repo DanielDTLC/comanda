@@ -46,6 +46,10 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::post('orders/{order}/status', [OrderController::class, 'transition'])->name('orders.status');
+    // Mismas acciones con los nombres que usa la guía de la asignatura
+    Route::post('pedidos', [OrderController::class, 'store'])->middleware(['role:CUSTOMER', 'throttle:orders'])->name('pedidos.store');
+    Route::put('pedidos/{order}/estado', [OrderController::class, 'transition'])->name('pedidos.estado');
+
     Route::post('orders/{order}/claim', [OrderController::class, 'claim'])->middleware('role:DRIVER')->name('orders.claim');
     Route::get('orders/{order}/drivers', [OrderController::class, 'drivers'])->middleware('role:ADMIN,CASHIER')->name('orders.drivers');
     Route::post('orders/{order}/assign', [OrderController::class, 'assign'])->middleware('role:ADMIN,CASHIER')->name('orders.assign');

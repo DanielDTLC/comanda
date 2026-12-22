@@ -1,16 +1,43 @@
-**/node_modules
-**/vendor
-**/.env
-**/*.sqlite*
-**/storage/logs/*
-**/storage/framework/cache/data/*
-backend/bootstrap/cache/*.php
-backend/public/app
-backend/php-local
+# Lo que nunca entra a la imagen: secretos, control de versiones, dependencias locales, pruebas y documentos
 .git
+.gitattributes
+.gitignore
+.github
+.vscode
+.idea
 .taste-skill
-docs
+**/.DS_Store
+
+# Secretos y datos locales
+**/.env
+**/.env.*
 firma
 **/*.p12
-backend/storage/app/private/*
+**/*.pem
+**/*.key
+**/*.sqlite*
+
+# Se instalan o se generan dentro de la imagen
+**/node_modules
+**/vendor
+backend/public/app
+backend/bootstrap/cache/*.php
+**/storage/logs/*
+**/storage/framework/cache/data/*
 backend/storage/framework/testing/*
+backend/storage/framework/views/*
+backend/storage/app/private/*
+
+# Solo sirven para desarrollar
+backend/tests
+backend/phpunit.xml
+backend/.editorconfig
+backend/php-local
+docs
+scripts
+*.md
+**/*.log
+compose*.yaml
+package.json
+docker/Dockerfile
+.dockerignore

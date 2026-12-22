@@ -1,4 +1,4 @@
-# Demostración: agrega datos de prueba y un buzón donde ver los correos (http://localhost:8025).
+# Agrega un buzón donde ver los correos (http://localhost:8025).
 #   npm run docker:demo      levanta todo en http://localhost:8080
 #   npm run docker:demo:off  lo apaga y borra sus datos
 name: comanda-demo
@@ -6,18 +6,19 @@ name: comanda-demo
 x-demo: &demo
   environment:
     APP_ENV: local
+    APP_URL: http://localhost:8080
     NOTIFY_CHANNELS: log,mail
     MAIL_MAILER: smtp
     MAIL_HOST: mailpit
-    MAIL_PORT: 1025
+    MAIL_PORT: "1025"
 
 services:
   mailpit:
     image: axllent/mailpit:latest
+    networks: [publica]
     ports: ["127.0.0.1:8025:8025"]
   migrate:
     <<: *demo
-    command: sh -c "php artisan migrate --force && php artisan demo:seed"
   web:
     <<: *demo
   worker:

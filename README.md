@@ -92,20 +92,91 @@ docs/                    Requerimientos, arquitectura y plan
 
 ## Docker
 
-### Demostración
+### Despliegue en una máquina limpia
 
-Con Docker Desktop encendido, `npm run docker:demo` levanta PostgreSQL, Redis, la web, la cola y las tareas programadas:
+Solo hacen falta Git y Docker (con Docker Compose v2). No se edita ningún archivo.
 
-- Sistema: http://localhost:8080
-- Correos que recibiría el cliente: http://localhost:8025
+```bash
+git clone https://github.com/DanielDTLC/comanda.git
+cd comanda
+cp .env.example .env          # Windows: copy .env.example .env
+docker compose up -d --build
+docker compose ps
+```
+
+La primera construcción descarga las imágenes base y tarda varios minutos. El sistema está listo cuando `db`, `redis` y `web` aparecen como `healthy`:
+
+- Sistema: http://localhost:8000 (cuentas de prueba más arriba)
+- Documentación de la API: http://localhost:8000/docs/api
+
+Si el puerto 8000 está ocupado, cambia `WEB_PORT` en `.env`.
+
+### Arquitectura de red y puertos
+
+```mermaid
+flowchart LR
+    cliente([Navegador o Postman]) -->|"localhost:8000"| web
+    subgraph docker [Docker Compose]
+        subgraph publica [Red publica · bridge]
+            web["web · API Laravel<br/>FrankenPHP :8000"]
+            worker["worker · cola"]
+            scheduler["scheduler · tareas"]
+        end
+        subgraph datos [Red datos · bridge interna, sin acceso desde fuera]
+            db[("db · PostgreSQL :5432")]
+            redis[("redis · Redis :6379")]
+        end
+        web --> db & redis
+        worker --> db & redis
+        scheduler --> db & redis
+    end
+    db --- pgdata[/volumen pgdata/]
+    redis --- redisdata[/volumen redisdata/]
+```
+
+| Servicio | Puerto interno | Abierto al host | Usuario | Se reinicia solo |
+|---|---|---|---|---|
+| `web` | 8000 | Sí, `WEB_PORT` | `appuser` | Sí |
+| `worker` | Ninguno | No | `appuser` | Sí |
+| `scheduler` | Ninguno | No | `appuser` | Sí |
+| `db` | 5432 | No | `postgres` | Sí |
+| `redis` | 6379 | No | `redis` | Sí |
+| `migrate` | Ninguno | No | `appuser` | No: prepara la base y termina |
+
+Orden de arranque: `db` y `redis` llegan a `healthy`, `migrate` crea las tablas y después inician `web`, `worker` y `scheduler`.
+
+### Medidas de endurecimiento
+
+- **Secretos:** todos salen de `.env`, inyectado con `env_file`. Git solo guarda `.env.example`, con valores de ejemplo. En producción la aplicación no arranca con la `APP_KEY` de ejemplo.
+- **Imagen en etapas:** Node, Composer y los compiladores se quedan en las etapas de construcción.
+- **Sin root:** `appuser` (10001) escribe solo en `storage` y `bootstrap/cache`. El resto del contenedor es de solo lectura y no tiene capacidades de Linux.
+- **Persistencia:** volúmenes con nombre para PostgreSQL, Redis y los archivos de la aplicación. No se monta código fuente.
+- **Redis con clave**, además de estar en la red interna.
+
+### Comprobar el despliegue
+
+Con Node 22 o superior, este comando ejecuta todas las pruebas y muestra cada comando con su resultado:
+
+```bash
+node scripts/verificar.mjs            # todas
+node scripts/verificar.mjs puertos    # una: despliegue, usuarios, puertos, e2e, recursos, reinicio, persistencia
+```
+
+Rutas del flujo de pedidos: `POST /api/v1/pedidos` y `PUT /api/v1/pedidos/{id}/estado`. Son las mismas acciones que `POST /api/v1/orders` y `POST /api/v1/orders/{id}/status`.
+
+Para simular una caída hay que matar el proceso desde dentro, por ejemplo `docker compose exec worker sh -c 'kill 1'`. Con `docker stop` o `docker kill`, Docker entiende que lo detuviste tú y no lo reinicia.
+
+### Demostración con buzón de correos
+
+`npm run docker:demo` levanta lo mismo en http://localhost:8080, con los correos que recibiría el cliente en http://localhost:8025.
 
 ### Producción
 
-1. Copia `.env.docker.example` como `.env` y completa los secretos.
-2. Ejecuta `docker compose up --build -d --wait`.
+1. En `.env`, usa `APP_ENV=production` y cambia `APP_KEY`, `DB_PASSWORD` y `REDIS_PASSWORD`. Hazlo antes del primer arranque: PostgreSQL guarda su clave al crear el volumen.
+2. Ejecuta `docker compose up -d --build --wait`.
 3. Crea la primera cuenta: `docker compose exec web php artisan app:create-admin tu@correo.com`. Muestra la clave una sola vez.
 4. Crea sucursales y categorías desde la API; los productos y el equipo tienen pantalla.
-5. Activa las [integraciones](docs/04-INTEGRACIONES.md).
+5. Activa las [integraciones](docs/04-INTEGRACIONES.md). Para facturar con el SRI se agrega `compose.sri.yaml`.
 
 Delante debe haber un servidor con HTTPS, y su dirección va en `TRUSTED_PROXIES`.
 
