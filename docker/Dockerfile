@@ -10,7 +10,7 @@ RUN npm run build
 
 # 2. Builder: extensiones de PHP y dependencias de Composer
 FROM dunglas/frankenphp:1-php8.5-alpine AS builder
-RUN install-php-extensions pdo_pgsql redis intl pcntl zip bcmath
+RUN install-php-extensions pdo_pgsql redis-6.3.0 intl pcntl zip bcmath
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY docker/php.ini $PHP_INI_DIR/conf.d/99-delivery.ini
 
